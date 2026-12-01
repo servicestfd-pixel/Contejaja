@@ -19,6 +19,7 @@
   header h1{font-size:clamp(28px,7vw,44px);font-weight:700;letter-spacing:.5px}
   header h1 span{color:var(--accent)}
   header p{color:var(--soft);margin-top:6px;font-size:17px}
+  .cathead{font-size:22px;margin:22px 4px 10px}.catnote{color:var(--soft);font-size:14px;margin:-4px 4px 10px;line-height:1.4}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
   .tale{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 14px;text-align:center;cursor:pointer;
     transition:transform .15s,box-shadow .15s;font:inherit;color:inherit}
@@ -133,6 +134,7 @@
       <div style="text-align:center;font-size:54px" id="castEmo"></div>
       <h2 id="castTitle"></h2>
       <p class="sub">Qui joue le rôle de qui ? Écris un prénom pour chaque personnage.</p>
+      <p class="tip hidden" id="castNote" style="text-align:center;margin:-10px 0 16px;color:var(--soft)"></p>
       <div id="roles"></div>
       <div class="actions">
         <button class="btn ghost" id="resetBtn">Noms d'origine</button>
@@ -181,11 +183,22 @@
       <button class="small" data-go="home">🏠</button>
     </div>
     <div class="settings" id="elPanel">
-      <b>🤖 Voix IA gratuite (installée sur le téléphone)</b>
-      <p class="tip" id="piperState" style="color:var(--ink)">Gratuite et illimitée, aucune inscription. Une fois installée, elle marche même sans internet. Bien plus naturelle que les voix du téléphone.</p>
+      <b>🤖 Voix IA naturelles et gratuites (Supertonic, 10 voix)</b>
+      <p class="tip" id="piperState" style="color:var(--ink)">Gratuites et illimitées, sans inscription : les voix sont fabriquées directement sur l'appareil. Le modèle (environ 300 Mo) se télécharge une seule fois, de préférence en Wi-Fi. Conseil : installe-les sur ton ordinateur (plus rapide), puis exporte les sons vers le téléphone.</p>
       <div class="actions" style="margin-top:6px">
         <button class="small story" id="piperInstall">⬇️ Installer les voix IA (gratuit)</button>
         <button class="small" id="piperOff">Désactiver</button>
+      </div>
+      <div id="stMore" class="hidden">
+        <label for="stSteps">Qualité</label>
+        <select id="stSteps"><option value="5">Rapide</option><option value="8">Normale (conseillée)</option><option value="16">Maximale (plus lent)</option></select>
+        <div id="stVoices"></div>
+        <div class="actions" style="margin-top:8px">
+          <button class="small story" id="stPrep">⬇️ Préparer cette histoire</button>
+          <button class="small" id="stExp">📤 Exporter les voix IA de cette histoire</button>
+        </div>
+        <p class="tip" id="stProg"></p>
+        <p class="tip">💡 Pour mettre les voix sur le téléphone : prépare l'histoire sur l'ordinateur, touche « Exporter », envoie-toi le fichier, puis sur le téléphone : 🎙️ Ma voix → 📥 Importer.</p>
       </div>
       <hr style="border:none;border-top:2px dashed var(--line);margin:14px 0">
       <b>🎙️ Voix réalistes ElevenLabs</b>
@@ -227,6 +240,7 @@
       <div class="row"><input type="checkbox" id="charOn" checked><label for="charOn" style="margin:0;color:var(--ink)">Voix différentes pour les personnages</label></div>
       <h4>🎵 Magie</h4>
       <div class="row"><input type="checkbox" id="musOn" checked><label for="musOn" style="margin:0;color:var(--ink)">Musique boîte à musique</label></div>
+      <div class="row"><input type="checkbox" id="musProph"><label for="musProph" style="margin:0;color:var(--ink)">Musique aussi pour les histoires des prophètes</label></div>
       <label for="musVol">Volume de la musique</label>
       <input type="range" id="musVol" min="0" max="1" step="0.05" value="0.5">
       <div class="row"><input type="checkbox" id="ambOn" checked><label for="ambOn" style="margin:0;color:var(--ink)">Ambiances (forêt, nuit, feu, rivière, vent)</label></div>
@@ -492,10 +506,344 @@ const TALES = [
     "Les grands cygnes nagèrent autour de {A}, et {A|le|la} caressèrent avec leur bec. [[D/doux:« Bienvenue parmi nous, {A}. »]] Des enfants arrivèrent dans le jardin. [[X:« Regardez ! Il y en a un nouveau ! C'est le plus beau de tous ! »]]",
     "{A} se sentit tout timide, et cacha sa tête sous son aile. ((pause)) [[A/doux:« Je n'aurais jamais rêvé d'un tel bonheur, quand je n'étais que le vilain petit canard. »]] Et {A} déploya ses grandes ailes, le cœur plein de joie."
   ]
+},
+{
+  id:"blanche", cat:"classique", title:"Blanche-Neige", emo:"🍎",
+  roles:[
+    {k:"A", label:"Blanche-Neige", def:"Blanche-Neige", g:"f", ico:"👸", p:1.3, r:0.95},
+    {k:"B", label:"La reine jalouse", def:"la Reine", g:"f", ico:"👑", p:0.75, r:0.88},
+    {k:"C", label:"Le chasseur", def:"le Chasseur", g:"m", ico:"🏹", p:0.8, r:0.92},
+    {k:"D", label:"Le prince", def:"le Prince", g:"m", ico:"🤴", p:0.9, r:0.95}
+  ],
+  extras:{X:{g:"m",p:1.5,r:1.05}, Y:{g:"f",p:1,r:0.85}},
+  pages:[
+    "Il était une fois, en plein hiver, une reine qui cousait près de sa fenêtre. Elle se piqua le doigt, et trois gouttes de sang tombèrent sur la neige. [[Y/doux:« Comme j'aimerais un enfant blanc comme la neige, rouge comme le sang, et noir comme le bois de la fenêtre ! »]]",
+    "Peu après, elle eut {A|un petit garçon|une petite fille} à la peau blanche comme la neige, aux joues rouges comme le sang, et aux cheveux noirs comme l'ébène. On l'appela {A}. Mais la reine mourut, et le roi se remaria avec {B}.",
+    "{B} était très {B|beau|belle}, mais très {B|orgueilleux|orgueilleuse}. {B|Il|Elle} avait un miroir magique. Chaque matin, {B|il|elle} lui demandait : [[B:« Miroir, mon beau miroir, qui est la plus belle en ce royaume ? »]] ((magie)) Et le miroir répondait : [[N/chuchote:« C'est vous, ma reine. »]]",
+    "Mais {A} grandissait, et devenait chaque jour plus {A|beau|belle}. Un matin, le miroir répondit : ((magie)) [[N/chuchote:« Vous êtes belle, ma reine… mais {A} est mille fois plus {A|beau|belle} que vous. »]] {B} devint {B|vert|verte} de jalousie.",
+    "[[B/colere:« {C} ! Emmène cet enfant au fond de la forêt, et fais en sorte que je ne le revoie jamais ! »]] {C} emmena {A} dans les bois. Mais au moment d'obéir, {C|il|elle} n'en eut pas le courage. [[C/doux:« Sauve-toi, mon enfant. Cours, et ne reviens jamais au château. »]]",
+    "{A} courut, courut à travers la forêt sombre. ((hibou)) Les branches griffaient sa robe, et les bêtes sauvages passaient tout près… mais aucune ne lui fit de mal. Le soir, {A} trouva une toute petite maison au milieu des arbres.",
+    "Dans la maison, tout était petit : une petite table avec sept petites assiettes, sept petites cuillères, et sept petits lits bien alignés. {A} avait si faim qu'{A|il|elle} goûta un peu dans chaque assiette, puis s'endormit sur un des petits lits.",
+    "À la nuit tombée, les maîtres de la maison rentrèrent : c'étaient sept nains, qui travaillaient à la mine. ((pas)) [[X:« Quelqu'un a mangé dans mon assiette ! »]] [[X:« Quelqu'un a bu dans mon gobelet ! »]] [[X/chuchote:« Chut… Regardez qui dort dans ce lit ! »]]",
+    "Le lendemain, {A} leur raconta tout. [[X/doux:« Reste avec nous ! Tu tiendras la maison, et tu ne manqueras de rien. Mais méfie-toi de la reine : n'ouvre la porte à personne ! »]] Et {A} vécut {A|heureux|heureuse} avec les sept nains.",
+    "Au château, {B} interrogea son miroir. ((magie)) [[N/chuchote:« {A} est vivant{A||e}, chez les sept nains, au-delà des sept montagnes… et toujours mille fois plus {A|beau|belle} que vous. »]] [[B/colere:« Ah oui ? Eh bien, je m'en occupe moi-même ! »]]",
+    "{B} prépara une pomme empoisonnée, rouge d'un côté, blanche de l'autre. Puis {B|il|elle} se déguisa en {B|vieux marchand|vieille marchande}, et partit à travers les montagnes. ((toc)) [[B/doux:« Belles pommes ! Qui veut de mes belles pommes ? »]]",
+    "[[A:« Je ne dois ouvrir à personne… »]] [[B/doux:« Tu as peur ? Regarde, je croque le côté blanc, et je te donne le côté rouge. »]] {A} n'y résista pas. {A|Il|Elle} croqua dans la pomme… ((pause)) et tomba sur le sol, profondément endormi{A||e}.",
+    "Le soir, les nains trouvèrent {A} étendu{A||e} par terre. Ils pleurèrent pendant trois jours. {A} semblait dormir, les joues toujours roses. Alors ils {A|le|la} placèrent dans un cercueil de verre, au sommet de la colline, et veillèrent sur {A|lui|elle} chaque jour.",
+    "Un jour, {D} passa par là, à cheval. ((sabots)) [[D/doux:« Comme ce visage est doux… Laissez-moi emporter ce cercueil, je veillerai sur {A|lui|elle} toute ma vie. »]] Les nains acceptèrent. Mais en descendant la colline, un serviteur trébucha ! ((crac))",
+    "La secousse fit sortir de la gorge de {A} le morceau de pomme empoisonnée. {A} ouvrit les yeux. ((magie)) [[A:« Où suis-je ? »]] [[D:« Tu es avec moi, et tu es sauvé{A||e} ! »]] Les nains dansèrent de joie.",
+    "{B} demanda encore une fois à son miroir qui était la plus belle. Quand {B|il|elle} apprit que {A} était vivant{A||e}, {B|il|elle} s'enfuit de colère, et on ne {B|le|la} revit jamais. {A} et {D} firent une grande fête, et les sept nains furent les invités d'honneur."
+  ]
+},
+{
+  id:"belle", cat:"classique", title:"La Belle au bois dormant", emo:"🌹",
+  roles:[
+    {k:"A", label:"La princesse", def:"la Princesse", g:"f", ico:"👸", p:1.25, r:0.95},
+    {k:"B", label:"La jeune fée bienveillante", def:"la Jeune Fée", g:"f", ico:"🧚", p:1.5, r:0.95},
+    {k:"C", label:"La vieille fée fâchée", def:"la Vieille Fée", g:"f", ico:"🧙", p:0.7, r:0.85},
+    {k:"D", label:"Le prince", def:"le Prince", g:"m", ico:"🤴", p:0.9, r:0.95}
+  ],
+  extras:{X:{g:"m",p:0.75,r:0.9}},
+  pages:[
+    "Il était une fois un roi et une reine qui désiraient tant avoir un enfant. Après des années d'attente, ils eurent enfin {A|un fils|une fille} : {A}. Pour fêter sa naissance, ils invitèrent toutes les fées du royaume, pour qu'elles soient ses marraines.",
+    "Un grand banquet fut préparé, avec, pour chaque fée, un couvert en or massif. Mais au milieu du repas, la porte s'ouvrit : ((porte)) c'était {C}, une très vieille fée qu'on avait oubliée, car on la croyait disparue depuis cinquante ans. Il n'y avait plus de couvert d'or pour elle…",
+    "{C} grommela entre ses dents. {B}, une jeune fée, l'entendit, et alla vite se cacher derrière une tapisserie, pour parler la dernière. Puis les fées offrirent leurs dons : la beauté, la gentillesse, la grâce, le don de danser, de chanter, et de jouer de la musique. ((harpe))",
+    "Vint le tour de {C}. [[C/colere:« Voici mon don : un jour, cet enfant se piquera le doigt avec un fuseau… et en mourra ! »]] ((tonnerre)) Toute la cour se mit à trembler et à pleurer.",
+    "Alors {B} sortit de derrière la tapisserie. [[B/doux:« Rassurez-vous. Je ne peux pas défaire entièrement ce sort… Mais {A} ne mourra pas. {A|Il|Elle} tombera seulement dans un profond sommeil, qui durera cent ans. Et au bout de cent ans, quelqu'un viendra {A|le|la} réveiller. »]]",
+    "Le roi fit aussitôt interdire tous les fuseaux du royaume. Les années passèrent, et {A} grandit, gentil{A||le}, gai{A||e}, et merveilleusement {A|beau|belle}, exactement comme les fées l'avaient promis.",
+    "Un jour, à quinze ou seize ans, {A} se promenait dans le château. Tout en haut d'une tour, {A|il|elle} trouva une petite pièce où une vieille femme filait la laine. Cette femme n'avait jamais entendu parler de l'interdiction. [[A:« Que faites-vous là, ma bonne dame ? »]] [[X/doux:« Je file, mon enfant. »]]",
+    "[[A:« Comme c'est joli ! Laissez-moi essayer ! »]] {A} prit le fuseau… et se piqua le doigt. ((pause)) Aussitôt, {A} tomba sur le sol, endormi{A||e} d'un sommeil profond. On {A|le|la} coucha dans la plus belle chambre du château, sur un lit brodé d'or et d'argent.",
+    "Quand {B} apprit la nouvelle, {B|il|elle} arriva dans un char de feu tiré par des dragons. ((magie)) Pour que {A} ne se réveille pas tout{A||e} seul{A||e} dans un monde inconnu, {B|il|elle} toucha de sa baguette tout le château : les dames, les gardes, les cuisiniers, les chevaux, et même le petit chien. ((ronfle)) Tout le monde s'endormit.",
+    "Puis, en un quart d'heure, il poussa autour du château une forêt immense, pleine de ronces et d'épines entremêlées. Si épaisse que ni homme ni bête ne pouvait la traverser. On ne voyait plus que le haut des tours, au loin.",
+    "Cent ans passèrent. Un jour, {D}, qui chassait dans la région, aperçut les tours au-dessus de la forêt. ((sabots)) [[D:« Quel est ce château ? »]] Un vieux paysan lui raconta l'histoire. [[X:« On dit qu'une personne merveilleuse dort là-dedans, et qu'elle attend qu'on vienne la réveiller. »]]",
+    "{D} s'avança vers la forêt… ((magie)) et aussitôt, les grands arbres, les ronces et les épines s'écartèrent d'eux-mêmes pour {D|le|la} laisser passer ! Dans la cour du château, tout le monde dormait encore. Les gardes ronflaient, ((ronfle)) les cuisiniers dormaient devant leurs marmites.",
+    "{D} monta l'escalier, traversa des salles et des salles… et entra enfin dans une chambre toute dorée. Sur le lit dormait la plus belle personne qu'{D|il|elle} ait jamais vue. {D} s'approcha doucement, et s'agenouilla. ((pause))",
+    "Comme la fin du sort était arrivée, {A} s'éveilla. ((magie)) {A|Il|Elle} regarda {D} avec des yeux pleins de douceur. [[A/doux:« Est-ce vous ? Vous vous êtes bien fait attendre ! »]]",
+    "Au même moment, tout le château se réveilla. ((cloche)) Les gardes s'étirèrent, les cuisiniers reprirent leurs casseroles, et le petit chien se mit à aboyer. ((chien)) Les violons jouèrent, et on servit un grand festin. Et {A} et {D} vécurent heureux, pendant de longues, longues années."
+  ]
+},
+{
+  id:"poucet", cat:"classique", title:"Le Petit Poucet", emo:"👢",
+  roles:[
+    {k:"A", label:"Le Petit Poucet", def:"Petit Poucet", g:"m", ico:"👦", p:1.6, r:1.05},
+    {k:"B", label:"L'ogre", def:"l'Ogre", g:"m", ico:"👹", p:0.15, r:0.8},
+    {k:"C", label:"La femme de l'ogre", def:"la Femme de l'Ogre", g:"f", ico:"👩", p:1, r:0.95},
+    {k:"D", label:"Le papa bûcheron", def:"Papa", g:"m", ico:"🪓", p:0.75, r:0.9}
+  ],
+  extras:{X:{g:"f",p:0.95,r:0.9}},
+  pages:[
+    "Il était une fois un bûcheron, {D}, et sa femme, qui avaient sept garçons. Le plus jeune était si petit, à sa naissance, qu'il n'était pas plus grand que le pouce. On l'appela donc {A}. {A|Il|Elle} parlait peu, mais {A|il|elle} écoutait tout, et {A|il|elle} était {A|le plus malin|la plus maline} de tous.",
+    "Une année, il y eut une terrible famine. Un soir, les parents parlèrent tout bas. [[D/triste:« Nous ne pouvons plus nourrir nos enfants. Demain, nous les perdrons dans la forêt… »]] [[X/triste:« Oh non… »]] Caché sous un tabouret, {A} avait tout entendu.",
+    "Avant l'aube, {A} courut au bord du ruisseau, et remplit ses poches de petits cailloux blancs. Dans la forêt, {A|il|elle} les sema un à un derrière lui. Quand les enfants se retrouvèrent seuls, ses frères pleuraient. [[A/doux:« N'ayez pas peur. Suivez-moi : je vous ramène à la maison ! »]]",
+    "Grâce aux cailloux blancs, ils retrouvèrent leur chemin. Justement, ce jour-là, quelqu'un avait rendu de l'argent à {D}. Les parents, qui regrettaient déjà, furent si heureux de les revoir ! Mais quand l'argent fut dépensé, la misère revint.",
+    "Cette fois, la porte était fermée à clé : impossible d'aller chercher des cailloux. Alors {A} garda son morceau de pain, et sema des miettes tout le long du chemin. Mais quand {A|il|elle} voulut rentrer… ((oiseaux)) les oiseaux avaient tout mangé ! [[A/peur:« Oh non ! »]]",
+    "La nuit tomba. ((souffle)) Il pleuvait, le vent soufflait, et les loups hurlaient au loin. ((loup)) {A} grimpa en haut d'un arbre, et aperçut une petite lumière, très loin. Les sept frères marchèrent jusqu'à elle… et frappèrent à la porte d'une grande maison. ((toc))",
+    "Une femme ouvrit : c'était {C}. [[C/peur:« Mes pauvres petits ! Vous ne savez pas où vous êtes ? C'est ici la maison d'un ogre ! »]] [[A:« S'il vous plaît, cachez-nous… Dehors, les loups vont nous manger ! »]] {C} eut pitié, et les cacha sous le lit.",
+    "Bientôt, ((pas)) {B} rentra. [[B/colere:« Ça sent la chair fraîche ! »]] {B} renifla partout, et trouva les enfants sous le lit ! [[B:« Ah ! Voilà de quoi faire un bon repas pour demain ! »]] [[C/doux:« Tu as déjà tant mangé ce soir… Laisse-les dormir. »]]",
+    "{B} finit par aller se coucher. Mais {A} ne dormait pas. {A|Il|Elle} voyait bien que {B} pouvait se réveiller d'un moment à l'autre. Au milieu de la nuit, quand {B} se mit à ronfler, ((ronfle)) {A} réveilla ses frères. [[A/chuchote:« Venez, vite, et sans bruit ! »]] Et ils s'enfuirent dans la nuit.",
+    "Au matin, {B} vit que les enfants avaient disparu. [[B/colere:« Ma femme ! Donne-moi mes bottes de sept lieues ! »]] C'étaient des bottes magiques : à chaque pas, on parcourait sept lieues ! ((pas)) {B} courait de montagne en montagne, et traversait les rivières d'un seul pas.",
+    "Les enfants, cachés dans le creux d'un rocher, le virent passer au-dessus d'eux. ((pas)) Fatigué par sa course, {B} s'assit justement sur ce rocher… et s'endormit. ((ronfle)) [[A/chuchote:« Rentrez vite à la maison, mes frères. Moi, j'ai une idée. »]]",
+    "{A} s'approcha tout doucement, et retira les bottes de {B}. ((magie)) Les bottes étaient immenses… mais comme elles étaient magiques, elles rétrécirent pour aller parfaitement à ses petits pieds !",
+    "Avec les bottes de sept lieues, {A} courut jusqu'au palais du roi, dont l'armée était en guerre, très loin de là. En un jour, {A|il|elle} apporta des nouvelles de l'armée ! Le roi fut si content qu'il {A|le|la} récompensa richement. Désormais, {A} était {A|le messager le plus rapide|la messagère la plus rapide} du royaume.",
+    "{A} rentra chez {A|lui|elle}, {A|chargé|chargée} d'or. Ses parents l'accueillirent avec une immense joie. ((magie)) [[D/doux:« {A|Mon petit|Ma petite} {A}… Toi, {A|le plus petit|la plus petite} de tous, tu nous as tous sauvés ! »]] Et la famille ne connut plus jamais la faim."
+  ]
+},
+{
+  id:"aladdin", cat:"classique", title:"Aladdin et la lampe merveilleuse", emo:"🪔",
+  roles:[
+    {k:"A", label:"Aladdin", def:"Aladdin", g:"m", ico:"👦", p:1.25, r:1},
+    {k:"B", label:"Le génie de la lampe", def:"le Génie", g:"m", ico:"🧞", p:0.3, r:0.85},
+    {k:"C", label:"Le magicien rusé", def:"le Magicien", g:"m", ico:"🧙", p:0.6, r:0.88},
+    {k:"D", label:"La princesse", def:"la Princesse", g:"f", ico:"👸", p:1.3, r:0.95}
+  ],
+  extras:{X:{g:"f",p:0.95,r:0.9}},
+  pages:[
+    "Il y a bien longtemps, dans une grande ville d'Orient, vivait {A|un garçon|une fille} {A|nommé|nommée} {A}. Sa maman était pauvre, et {A} passait ses journées à jouer dans les rues, au lieu d'apprendre un métier.",
+    "Un jour, un étranger s'approcha de {A} : c'était {C}, venu d'Afrique. [[C/doux:« {A|Mon garçon|Ma fille}, je suis ton oncle ! Viens avec moi, et je te rendrai riche. »]] Ce n'était pas vrai, bien sûr. Mais {A} le crut, et le suivit hors de la ville, jusqu'au pied d'une montagne.",
+    "{C} alluma un feu et prononça des mots magiques. ((magie)) La terre trembla, ((tonnerre)) et une grande pierre apparut, avec un anneau. [[C:« Descends là-dessous. Tu traverseras des jardins pleins de trésors, mais ne touche à rien. Au fond, il y a une vieille lampe : rapporte-la-moi ! »]]",
+    "{A} descendit. Les arbres du jardin portaient des fruits qui étaient des pierres précieuses : des rubis, des émeraudes, des diamants ! {A} en remplit ses poches. Puis {A|il|elle} trouva la vieille lampe, et remonta l'escalier.",
+    "[[C:« Donne-moi la lampe d'abord ! »]] [[A:« Aidez-moi d'abord à sortir ! »]] [[C/colere:« La lampe, te dis-je ! »]] {A} refusa. {C|Furieux|Furieuse}, {C} prononça un mot magique, ((tonnerre)) et la pierre se referma ! {A} se retrouva {A|enfermé|enfermée} dans le noir.",
+    "Pendant deux jours, {A} resta dans l'obscurité. {A|Désespéré|Désespérée}, {A|il|elle} joignit les mains… et frotta sans le vouloir une bague que {C} lui avait prêtée. ((magie)) Un génie apparut ! [[X:« Je suis le génie de l'anneau. Que veux-tu ? »]] [[A:« Ramène-moi chez moi ! »]] Et hop ! {A} était à la maison.",
+    "Sa maman voulut nettoyer la vieille lampe pour la vendre. Elle frotta… ((magie)) et une fumée bleue s'éleva jusqu'au plafond ! C'était {B}, immense. [[B:« Je suis le génie de la lampe. J'obéis à celui qui la tient. Que désires-tu, maître ? »]]",
+    "Grâce à {B}, {A} et sa maman ne manquèrent plus de rien. Mais {A} ne fit pas de folies : {A|il|elle} apprit, {A|il|elle} travailla, {A|il|elle} devint sage et {A|généreux|généreuse}. Un jour, {A|il|elle} vit passer {D}, {D|le fils|la fille} du sultan, et {A|il|elle} en tomba {A|amoureux|amoureuse}.",
+    "Pour demander sa main, {A} envoya au sultan des plats remplis de pierres précieuses. ((magie)) Puis, avec l'aide de {B}, {A|il|elle} fit apparaître en une seule nuit un palais magnifique, face à celui du sultan. [[B:« Ce sera fait, maître ! »]] Le sultan, émerveillé, accepta le mariage, et {D} fut très heureuse.",
+    "Mais au loin, {C} apprit que {A} était {A|devenu|devenue} riche. [[C/colere:« La lampe ! Il a la lampe ! »]] {C} revint, {C|déguisé|déguisée} en marchand. [[C/doux:« Lampes neuves ! J'échange de vieilles lampes contre des neuves ! »]] {D}, qui ne savait rien du secret, lui donna la vieille lampe.",
+    "{C} frotta la lampe. ((magie)) [[C:« Génie ! Emporte ce palais, et la princesse, jusqu'en Afrique ! »]] [[B/triste:« J'obéis… »]] Et le palais disparut ! Quand {A} rentra, il ne restait plus rien. Le sultan était furieux.",
+    "Heureusement, {A} avait toujours l'anneau. ((magie)) [[A:« Génie de l'anneau, conduis-moi jusqu'à mon palais ! »]] En un clin d'œil, {A|il|elle} était en Afrique. {A|Il|Elle} retrouva {D}, et ensemble, ils préparèrent un plan.",
+    "Le soir, {D} offrit à {C} une boisson pleine d'un puissant somnifère. {C} but… et s'endormit aussitôt ! ((ronfle)) {A} reprit la lampe. [[A:« Génie, ramène le palais à sa place, avec nous dedans ! »]] [[B:« Avec plaisir, maître ! »]] ((magie))",
+    "Le lendemain matin, le sultan regarda par sa fenêtre… et vit le palais revenu ! Il serra {A} et {D} dans ses bras. Quant à {C}, {C|il|elle} ne fit plus jamais de mal à personne. Et {A}, {A|devenu sultan|devenue sultane} à son tour, régna avec justice et bonté."
+  ]
+},
+{
+  id:"alibaba", cat:"classique", title:"Ali Baba et les quarante voleurs", emo:"💰",
+  roles:[
+    {k:"A", label:"Ali Baba", def:"Ali Baba", g:"m", ico:"🧔", p:0.95, r:0.95},
+    {k:"B", label:"Morgiane, la servante courageuse", def:"Morgiane", g:"f", ico:"👩", p:1.25, r:1},
+    {k:"C", label:"Cassim, le frère jaloux", def:"Cassim", g:"m", ico:"😒", p:0.8, r:0.95},
+    {k:"D", label:"Le chef des voleurs", def:"le Chef des voleurs", g:"m", ico:"🗡️", p:0.35, r:0.85}
+  ],
+  pages:[
+    "Il y a bien longtemps, dans une ville de Perse, vivaient deux frères. {C} était riche, mais {C|avare et jaloux|avare et jalouse}. {A}, {A|lui|elle}, était pauvre : {A|il|elle} coupait du bois dans la forêt, et le vendait au marché avec ses trois ânes.",
+    "Un jour, dans la forêt, {A} entendit un grand bruit de chevaux. ((sabots)) {A|Il|Elle} se cacha vite en haut d'un arbre. Quarante cavaliers arrivèrent devant un énorme rocher. Leur chef, {D}, cria : [[D:« Sésame, ouvre-toi ! »]] ((tonnerre)) Et le rocher s'ouvrit comme une porte !",
+    "Les voleurs entrèrent dans la caverne, avec de lourds sacs. Quand ils ressortirent, {D} cria : [[D:« Sésame, ferme-toi ! »]] ((tonnerre)) Et le rocher se referma. Puis ils repartirent au galop. ((sabots))",
+    "{A} descendit de son arbre, s'approcha du rocher, et dit tout bas : [[A/chuchote:« Sésame… ouvre-toi ! »]] ((tonnerre)) Le rocher s'ouvrit ! À l'intérieur, il y avait des montagnes d'or, d'argent, de soieries et de bijoux. ((magie))",
+    "{A} ne prit que quelques sacs de pièces d'or, juste ce qu'il fallait pour vivre, et les chargea sur ses ânes. [[A:« Sésame, ferme-toi ! »]] Puis {A|il|elle} rentra chez {A|lui|elle}. Mais {C} découvrit vite que {A} était {A|devenu|devenue} riche. [[C/colere:« Dis-moi ton secret ! »]] Et {A}, qui était {A|bon|bonne}, lui raconta tout.",
+    "Le lendemain, {C} partit avec dix mulets. [[C:« Sésame, ouvre-toi ! »]] ((tonnerre)) {C|Il|Elle} entra, et remplit des sacs et des sacs d'or. Mais quand {C|il|elle} voulut sortir… {C|il|elle} avait oublié le mot magique ! [[C/peur:« Orge, ouvre-toi ! Blé, ouvre-toi ! Avoine… »]] Rien ne s'ouvrait.",
+    "Les voleurs revinrent, ((sabots)) et trouvèrent {C} dans leur caverne. Ils l'emmenèrent très loin, {C|prisonnier|prisonnière}, pour qu'il ne puisse jamais révéler le secret. Quand {C} ne revint pas, {A} comprit qu'un grand malheur était arrivé.",
+    "{D} voulut savoir qui d'autre connaissait le secret. {D|Il|Elle} chercha dans toute la ville, et trouva la maison de {A}. Pour la reconnaître, {D|il|elle} fit une marque à la craie sur la porte. Mais {B}, {B|le serviteur|la servante} de {A}, vit la marque. {B|Il|Elle} était très {B|malin|maligne}…",
+    "{B} prit un morceau de craie, et fit la même marque sur toutes les portes du quartier ! ((rire)) Quand les voleurs revinrent, ils ne savaient plus quelle maison était la bonne. [[D/colere:« Imbéciles ! »]]",
+    "Alors {D} imagina une ruse. {D|Il|Elle} se déguisa en marchand d'huile, et arriva chez {A} avec trente-neuf grandes jarres sur des mulets. ((toc)) [[D/doux:« Bonsoir. Je suis {D|un pauvre marchand|une pauvre marchande}, accepteriez-vous de m'héberger pour la nuit ? »]] {A}, {A|généreux|généreuse}, l'invita à dîner.",
+    "Mais dans chaque jarre se cachait un voleur ! Une seule contenait vraiment de l'huile. Le soir, {B} manqua d'huile pour sa lampe, et alla en chercher dans les jarres. {B|Il|Elle} entendit une voix chuchoter : [[N/chuchote:« Est-ce le moment ? »]] {B} comprit tout !",
+    "{B} répondit tout bas, en grossissant sa voix : [[B/chuchote:« Pas encore… »]] Puis {B|il|elle} referma vite chaque jarre avec un gros couvercle bien lourd, et alla chercher les gardes de la ville. ((pas)) Les trente-neuf voleurs furent arrêtés, sans un bruit !",
+    "Pendant ce temps, {D} attendait le signal… qui ne vint jamais. Quand {D|il|elle} comprit qu'on l'avait découvert, {D|il|elle} s'enfuit dans la nuit, et ne revint plus jamais dans la ville. ((sabots))",
+    "[[A/doux:« {B}, tu nous as tous sauvés. Ton courage et ton intelligence valent plus que tout l'or du monde. »]] {A} {B|le|la} remercia de tout son cœur, et lui donna sa liberté. Et grâce au trésor de la caverne, {A} aida tous les pauvres de la ville. ((magie))"
+  ]
+},
+{
+  id:"lievre", cat:"fable", title:"Le Lièvre et la Tortue", emo:"🐢",
+  roles:[
+    {k:"A", label:"Le lièvre", def:"Lièvre", g:"m", ico:"🐇", p:1.3, r:1.15},
+    {k:"B", label:"La tortue", def:"Tortue", g:"f", ico:"🐢", p:0.85, r:0.82}
+  ],
+  extras:{X:{g:"m",p:1.4,r:1}},
+  pages:[
+    "Il était une fois, dans un grand pré, {A}, qui courait plus vite que tout le monde. ((oiseaux)) {A|Il|Elle} sautait, bondissait, et se moquait souvent des autres animaux. Surtout de {B}, qui avançait si lentement.",
+    "Un jour, {B} en eut assez. [[B:« Veux-tu faire une course avec moi ? Je parie que j'arriverai {B|le premier|la première} au grand chêne, là-bas. »]] [[A/crie:« Toi ? Ha ha ha ! Tu es {B|le plus lent|la plus lente} de toute la prairie ! »]] [[B:« Pari tenu ? »]] [[A:« Pari tenu ! »]]",
+    "Tous les animaux se rassemblèrent pour regarder. [[X/crie:« À vos marques… Prêts… Partez ! »]] {B} se mit en route, tout doucement, un pas après l'autre. ((pas)) {A}, {A|lui|elle}, ne bougea pas.",
+    "[[A:« Pff… J'ai tout mon temps ! Je peux bien brouter un peu d'herbe, et faire une petite sieste. En quatre bonds, je serai arrivé{A||e} ! »]] Et {A} s'allongea au soleil, ((ronfle)) et s'endormit.",
+    "Pendant ce temps, {B} avançait. Lentement… mais sans jamais s'arrêter. [[B/doux:« Un pas après l'autre… un pas après l'autre… »]] Le soleil montait dans le ciel, et {B} avançait toujours.",
+    "Quand {A} se réveilla, {B} était presque {B|arrivé|arrivée} ! [[A/peur:« Oh non ! »]] {A} partit comme une flèche, ((souffle)) plus vite que le vent… mais c'était trop tard. ((pause)) {B} toucha le grand chêne {B|le premier|la première} ! ((magie))",
+    "[[B/doux:« Tu vois, {A}, être rapide ne sert à rien si l'on ne part pas à temps. »]] Et depuis ce jour, {A} ne se moqua plus jamais de personne. La morale de cette fable, écrite par Jean de La Fontaine, la voici : « Rien ne sert de courir ; il faut partir à point. »"
+  ]
+},
+{
+  id:"cigale", cat:"fable", title:"La Cigale et la Fourmi", emo:"🦗",
+  roles:[
+    {k:"A", label:"La cigale", def:"Cigale", g:"f", ico:"🦗", p:1.4, r:1.05},
+    {k:"B", label:"La fourmi", def:"Fourmi", g:"f", ico:"🐜", p:1.15, r:0.95}
+  ],
+  pages:[
+    "C'était l'été. Il faisait chaud, le soleil brillait. ((oiseaux)) Perchée sur une branche, {A} chantait du matin jusqu'au soir. [[A:« Cri-cri ! La-la-la ! Quelle belle journée ! »]] {A|Il|Elle} chantait, chantait, et ne pensait à rien d'autre.",
+    "Juste en dessous, {B} travaillait. {B|Il|Elle} transportait des graines, des miettes, des petits grains de blé. ((pas)) {B|Il|Elle} faisait des provisions pour l'hiver. [[A:« {B} ! Viens donc chanter avec moi ! »]] [[B:« Je n'ai pas le temps. L'hiver va venir, il faut se préparer. »]] [[A:« L'hiver ? C'est encore si loin ! »]]",
+    "Mais l'été passa. Puis l'automne. Et un matin, le vent du nord se mit à souffler. ((souffle)) L'hiver était là. Il n'y avait plus une mouche, plus un vermisseau, plus rien à manger. Et {A}, qui n'avait rien gardé, avait faim et froid.",
+    "{A} alla frapper chez {B|son voisin|sa voisine}. ((toc)) [[A/triste:« {B}… J'ai si faim. Pourrais-tu me prêter quelques grains, juste pour survivre jusqu'au printemps ? Je te les rendrai, c'est promis ! »]]",
+    "[[B:« Et que faisais-tu, pendant tout l'été, quand il faisait chaud ? »]] [[A/triste:« Nuit et jour, je chantais, ne vous déplaise. »]] [[B:« Vous chantiez ? J'en suis fort aise. Eh bien ! dansez maintenant. »]] Et {B|il|elle} referma sa porte. ((porte))",
+    "Ainsi s'achève la fable de Jean de La Fontaine. Elle nous apprend qu'il faut penser à demain, et préparer l'avenir. ((pause)) Mais on raconte aussi que, le lendemain, {B} eut pitié, et partagea un peu de ses graines. Et {A} chanta pour la remercier… et promit de travailler l'été suivant. ((magie))"
+  ]
+},
+{
+  id:"corbeau", cat:"fable", title:"Le Corbeau et le Renard", emo:"🧀",
+  roles:[
+    {k:"A", label:"Le corbeau", def:"Maître Corbeau", g:"m", ico:"🐦‍⬛", p:0.7, r:0.9},
+    {k:"B", label:"Le renard", def:"Maître Renard", g:"m", ico:"🦊", p:0.95, r:0.95}
+  ],
+  pages:[
+    "Sur la branche d'un grand arbre était perché {A}. ((corbeau)) Dans son bec, {A|il|elle} tenait un magnifique fromage, qu'{A|il|elle} avait trouvé sur le rebord d'une fenêtre. Il sentait très bon…",
+    "L'odeur du fromage arriva jusqu'au museau de {B}, qui passait par là. ((pas)) [[B/chuchote:« Mmm… Ce fromage, il me le faut. »]] Mais {A} était tout en haut de l'arbre, bien trop haut pour {B}. Alors {B} eut une idée…",
+    "[[B/doux:« Eh ! Bonjour, Monsieur du Corbeau ! Que vous êtes joli ! Que vous me semblez beau ! »]] {A} fut très flatté{A||e}, et se redressa sur sa branche.",
+    "[[B/doux:« Sans mentir, si votre chant est aussi beau que votre plumage, vous êtes le roi des oiseaux de ce bois ! »]] En entendant cela, {A} ne se sentit plus de joie. {A|Il|Elle} voulut montrer sa belle voix…",
+    "{A} ouvrit un large bec… ((corbeau)) Croâ ! ((pause)) …et laissa tomber le fromage ! {B} l'attrapa au vol. [[B:« Mon bon Monsieur, apprenez que tout flatteur vit aux dépens de celui qui l'écoute. Cette leçon vaut bien un fromage, sans doute. »]]",
+    "{A}, {A|honteux et confus|honteuse et confuse}, jura, mais un peu tard, qu'on ne l'y prendrait plus. Voici la morale de Jean de La Fontaine : quand quelqu'un nous fait trop de compliments, il faut se demander ce qu'il veut vraiment !"
+  ]
+},
+{
+  id:"nouh", cat:"prophete", title:"Nouh et l'arche", emo:"🚢",
+  note:"Par respect, le prophète Nouh n'a pas de rôle à jouer : c'est la conteuse qui rapporte ses paroles. Les enfants peuvent jouer les animaux de l'arche.",
+  roles:[
+    {k:"A", label:"Le petit lion de l'arche", def:"Petit Lion", g:"m", ico:"🦁", p:1.4, r:1},
+    {k:"B", label:"La petite girafe de l'arche", def:"Petite Girafe", g:"f", ico:"🦒", p:1.5, r:1.05},
+    {k:"C", label:"Le petit éléphant de l'arche", def:"Petit Éléphant", g:"m", ico:"🐘", p:1.35, r:0.9}
+  ],
+  extras:{X:{g:"m",p:0.8,r:0.95}},
+  pages:[
+    "Il y a très, très longtemps, les gens avaient oublié Allah. Ils adoraient des statues de pierre, qu'ils avaient fabriquées de leurs propres mains. Et ils étaient souvent injustes avec les plus faibles.",
+    "Alors Allah envoya vers eux un prophète : Nouh, que la paix soit sur lui. Nouh leur dit : « Ô mon peuple, adorez Allah, Lui seul. Demandez-Lui pardon, et Il vous pardonnera. »",
+    "Mais la plupart des gens se moquaient de lui. [[X/colere:« Tu n'es qu'un homme comme nous ! Pourquoi devrions-nous t'écouter ? »]] Ils se bouchaient les oreilles avec leurs doigts, et se couvraient la tête avec leurs vêtements, pour ne pas l'entendre.",
+    "Nouh ne se découragea pas. Pendant des centaines et des centaines d'années, il les appela, le jour comme la nuit, devant tout le monde et en secret. Mais seul un petit groupe de croyants l'écouta.",
+    "Alors Allah ordonna à Nouh de construire un immense bateau : une arche. Nouh se mit au travail avec les croyants. ((crac)) Ils coupèrent des arbres, et assemblèrent les planches avec des clous. ((toc))",
+    "Chaque fois que des gens passaient, ils riaient. [[X/crie:« Ha ha ! Un bateau, ici, au milieu de la terre, si loin de la mer ! »]] Nouh répondait calmement : « Vous vous moquez de nous aujourd'hui… mais bientôt, vous saurez. »",
+    "Quand l'arche fut terminée, Allah ordonna à Nouh d'y faire monter un couple de chaque espèce d'animaux. Alors, de partout, les animaux arrivèrent. ((pas)) ((oiseaux)) Parmi eux, il y avait {A}, {B} et {C}.",
+    "[[A:« Où allons-nous ? »]] demanda {A}. [[C/doux:« Je ne sais pas… mais je fais confiance au prophète Nouh. »]] [[B:« Moi aussi ! Allons-y ! »]] Et ils montèrent dans l'arche, deux par deux, avec tous les autres animaux. ((lion)) ((vache))",
+    "Nouh fit monter aussi les croyants, et dit : « Montez ! Que sa course et son arrêt soient au nom d'Allah. » Puis le ciel devint tout noir. ((tonnerre)) La pluie se mit à tomber, ((pluie)) et l'eau jaillit de la terre, de partout à la fois.",
+    "L'eau monta, monta, plus haut que les maisons, plus haut que les arbres, plus haut que les collines. ((vagues)) L'arche voguait sur des vagues hautes comme des montagnes. [[A/peur:« J'ai peur… »]] [[C/doux:« N'aie pas peur. Allah nous protège. »]]",
+    "Nouh vit alors son propre fils, resté à l'écart. « Ô mon fils, monte avec nous ! » Mais son fils refusa : « Je vais me réfugier sur une montagne, elle me protégera de l'eau. » ((pause)) « Aujourd'hui, rien ne protège de l'ordre d'Allah, sauf Sa miséricorde », répondit Nouh. Et une vague passa entre eux… Nouh en fut très triste.",
+    "L'arche vogua longtemps. Puis, un jour, Allah ordonna : « Ô terre, absorbe ton eau ! Ô ciel, arrête-toi ! » La pluie cessa. ((oiseaux)) L'eau baissa, baissa… et l'arche se posa doucement sur le mont Al-Joudi.",
+    "[[B/crie:« Regardez ! La terre ! »]] [[A:« Nous sommes sauvés ! »]] Les animaux descendirent de l'arche, et se dispersèrent sur la terre toute propre, toute neuve. ((magie)) Nouh et les croyants remercièrent Allah, en paix.",
+    "Cette histoire nous apprend à faire confiance à Allah, même quand les autres se moquent de nous. Et à être patient, comme le prophète Nouh, que la paix soit sur lui."
+  ]
+},
+{
+  id:"younous", cat:"prophete", title:"Younous et la baleine", emo:"🐋",
+  note:"Par respect, le prophète Younous n'a pas de rôle à jouer : c'est la conteuse qui rapporte ses paroles.",
+  roles:[
+    {k:"A", label:"La baleine", def:"la Baleine", g:"f", ico:"🐋", p:0.4, r:0.85},
+    {k:"B", label:"Le capitaine du bateau", def:"le Capitaine", g:"m", ico:"⚓", p:0.75, r:0.95},
+    {k:"C", label:"Un habitant de Ninive", def:"un Habitant", g:"m", ico:"🏘️", p:0.95, r:0.95}
+  ],
+  pages:[
+    "Il y a très longtemps, dans la grande ville de Ninive, vivaient des milliers et des milliers de gens. Ils adoraient des idoles, et avaient oublié Allah. Alors Allah leur envoya un prophète : Younous, que la paix soit sur lui.",
+    "Younous leur parla avec patience : « Ô mon peuple, adorez Allah seul ! » Mais les gens ne voulaient pas l'écouter. [[C/colere:« Laisse-nous tranquilles avec tes paroles ! »]] Jour après jour, ils refusaient.",
+    "Younous se mit en colère contre eux. Et il quitta la ville… sans attendre qu'Allah lui en donne la permission. Il marcha jusqu'au bord de la mer, et monta sur un bateau rempli de voyageurs. ((vagues))",
+    "En pleine mer, une terrible tempête se leva. ((tonnerre)) ((vagues)) Le bateau penchait d'un côté, puis de l'autre. [[B/crie:« Le bateau est trop chargé ! Il va couler ! Quelqu'un doit le quitter ! »]]",
+    "Les voyageurs tirèrent au sort pour savoir qui devait partir. Le sort tomba sur Younous. Ils recommencèrent… encore Younous. Une troisième fois… toujours Younous ! ((pause)) Alors Younous comprit. Et il se jeta dans la mer agitée.",
+    "Aussitôt, sur l'ordre d'Allah, {A} ouvrit sa gueule immense ((baleine)) et avala Younous tout entier ! Mais Allah avait ordonné de ne lui faire aucun mal. Younous se retrouva vivant, dans le ventre de {A}.",
+    "Il faisait noir, si noir… L'obscurité de la nuit. L'obscurité du fond de la mer. Et l'obscurité du ventre de {A}. ((pause)) Dans ce silence, Younous comprit qu'il avait eu tort de partir sans la permission d'Allah.",
+    "Alors, dans le noir, Younous invoqua Allah, encore et encore : « Il n'y a de divinité que Toi ! Gloire à Toi ! Oui, j'ai été parmi ceux qui ont mal agi. » ((baleine))",
+    "Allah entendit l'appel de Younous, et lui pardonna. Sur l'ordre d'Allah, {A} nagea jusqu'au rivage, ((vagues)) et déposa Younous sur une plage. Puis {A} repartit doucement vers les profondeurs de l'océan. ((baleine))",
+    "Younous était très faible, et sa peau était toute fragile. Alors Allah fit pousser au-dessus de lui une plante aux grandes feuilles, une sorte de courge, qui lui donnait de l'ombre et de quoi manger. ((oiseaux)) Peu à peu, Younous reprit des forces.",
+    "Pendant ce temps, à Ninive, il s'était passé quelque chose d'extraordinaire. Les habitants avaient vu de gros nuages sombres arriver. ((tonnerre)) Ils avaient compris que Younous disait la vérité. [[C/triste:« Nous avons eu tort ! Demandons pardon à Allah ! »]]",
+    "Tous ensemble, les grands et les petits, ils demandèrent pardon à Allah, et crurent en Lui. Et Allah leur pardonna, et éloigna d'eux le malheur. Ce fut un peuple entier qui revint vers Allah, juste à temps.",
+    "Quand Younous revint à Ninive, plus de cent mille personnes l'accueillirent avec joie ! [[C/crie:« Bienvenue, Younous ! Nous croyons en Allah ! »]] ((magie)) Et ils vécurent en paix, en adorant Allah.",
+    "Cette histoire nous apprend qu'il n'est jamais trop tard pour demander pardon à Allah. Même dans le noir le plus profond, Allah entend ceux qui L'appellent. Que la paix soit sur Younous."
+  ]
+},
+{
+  id:"soulayman", cat:"prophete", title:"Soulayman et la fourmi", emo:"🐜",
+  note:"Par respect, le prophète Soulayman n'a pas de rôle à jouer : c'est la conteuse qui rapporte ses paroles. Les enfants peuvent jouer la fourmi, la huppe et la reine de Saba.",
+  roles:[
+    {k:"A", label:"La petite fourmi", def:"Petite Fourmi", g:"f", ico:"🐜", p:1.8, r:1.1},
+    {k:"B", label:"La huppe, l'oiseau messager", def:"la Huppe", g:"f", ico:"🐦", p:1.45, r:1.05},
+    {k:"C", label:"La reine de Saba", def:"la Reine de Saba", g:"f", ico:"👑", p:1, r:0.9}
+  ],
+  pages:[
+    "Il y a très longtemps, Allah donna à un prophète un royaume extraordinaire : c'était Soulayman, que la paix soit sur lui, fils du prophète Daoud. Allah lui avait appris le langage des oiseaux et des animaux.",
+    "Soulayman avait une immense armée : des hommes, des djinns, et des oiseaux, qui avançaient en bon ordre. ((pas)) Mais Soulayman n'était pas orgueilleux. Il remerciait toujours Allah pour tout ce qu'Il lui avait donné.",
+    "Un jour, l'armée de Soulayman arriva dans une vallée. ((pas)) Dans cette vallée vivaient des milliers de fourmis. Parmi elles, {A} vit arriver l'armée. [[A/crie:« Ô fourmis ! Rentrez vite dans vos maisons ! Que Soulayman et son armée ne vous écrasent pas sans s'en rendre compte ! »]]",
+    "Toutes les fourmis coururent se cacher sous la terre. Soulayman, qui comprenait le langage des animaux, entendit {A}. Il sourit, et se mit même à rire de ses paroles. Puis il dit : « Mon Seigneur, aide-moi à Te remercier pour Tes bienfaits envers moi et envers mes parents, et à faire le bien qui Te plaît. »",
+    "Soulayman fit bien attention à ne pas écraser une seule fourmi. Et l'armée traversa la vallée tout doucement. {A} rentra chez {A|lui|elle}, {A|rassuré|rassurée}. ((oiseaux)) Même la plus petite des créatures compte aux yeux d'Allah.",
+    "Une autre fois, Soulayman passa les oiseaux en revue. ((oiseaux)) « Pourquoi ne vois-je pas la huppe ? Est-elle absente ? » {B} était {B|parti|partie}, sans permission ! Soulayman était fâché.",
+    "Peu après, {B} revint à tire-d'aile. ((oiseaux)) [[B:« Je viens du pays de Saba, et j'ai découvert une chose que tu ne sais pas ! Là-bas, c'est une reine qui gouverne. Elle a de tout, et un trône magnifique. »]]",
+    "[[B/triste:« Mais elle et son peuple se prosternent devant le soleil, au lieu d'adorer Allah, qui a créé les cieux et la terre. »]] « Nous allons voir si tu dis vrai », répondit Soulayman. Il écrivit une lettre, et la confia à {B}.",
+    "{B} porta la lettre jusqu'au palais de {C}, et la laissa tomber devant elle. ((oiseaux)) {C} l'ouvrit, et la lut à ses conseillers. [[C:« C'est une lettre de Soulayman. Elle dit : Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux. Ne soyez pas orgueilleux envers moi, et venez à moi, soumis à Allah. »]]",
+    "{C} était sage. [[C:« Je vais lui envoyer un cadeau, et nous verrons comment il réagit. »]] Elle envoya de l'or et des trésors. ((magie)) Mais Soulayman refusa le cadeau : « Ce qu'Allah m'a donné vaut mieux que tout cela. »",
+    "Alors {C} décida d'aller elle-même voir Soulayman. Pendant ce temps, Soulayman demanda : « Qui m'apportera son trône avant qu'elle n'arrive ? » Un homme qui avait reçu la science du Livre répondit : « Je te l'apporterai avant même que tu aies cligné des yeux ! » ((magie)) Et le trône était là !",
+    "Soulayman dit : « Ceci est une grâce de mon Seigneur, pour voir si je suis reconnaissant ou ingrat. » Quand {C} arriva, on lui montra le trône. [[C:« On dirait… que c'est le mien ! »]]",
+    "Puis on la fit entrer dans le palais. Le sol était fait d'un cristal si transparent qu'elle crut que c'était de l'eau ! ((vagues)) Elle releva le bas de sa robe pour ne pas se mouiller. « C'est un palais pavé de cristal », lui dit Soulayman.",
+    "Alors {C} comprit la grandeur d'Allah. [[C/doux:« Mon Seigneur, j'ai été injuste envers moi-même. Je me soumets, avec Soulayman, à Allah, le Seigneur des mondes. »]] ((magie)) Que la paix soit sur Soulayman. Cette histoire nous apprend à remercier Allah pour tout, et à respecter même la plus petite des fourmis."
+  ]
+},
+{
+  id:"ibrahim", cat:"prophete", title:"Ibrahim et le feu", emo:"🔥",
+  note:"Par respect, le prophète Ibrahim n'a pas de rôle à jouer : c'est la conteuse qui rapporte ses paroles.",
+  roles:[
+    {k:"A", label:"Le roi orgueilleux", def:"le Roi", g:"m", ico:"👑", p:0.4, r:0.85},
+    {k:"B", label:"Un habitant de la ville", def:"un Habitant", g:"m", ico:"🧑", p:0.95, r:0.95}
+  ],
+  pages:[
+    "Il y a très longtemps, dans un pays lointain, vivait un jeune homme nommé Ibrahim, que la paix soit sur lui. Son père, Azar, fabriquait des statues en bois et en pierre. Et les gens de la ville adoraient ces statues comme des dieux.",
+    "Mais Ibrahim réfléchissait. Une nuit, il regarda le ciel, et vit une étoile briller. ((hibou)) « Est-ce cela, mon Seigneur ? » Mais l'étoile disparut. « Je n'aime pas ce qui disparaît », dit-il.",
+    "Puis il vit la lune se lever, toute brillante. « Est-ce cela, mon Seigneur ? » Mais la lune disparut aussi. Le matin, il vit le soleil, si grand et si lumineux. « Celui-ci est le plus grand ! » Mais le soir, le soleil se coucha.",
+    "Alors Ibrahim comprit : « Je me tourne vers Celui qui a créé les cieux et la terre. » Allah, le Créateur de tout, ne disparaît jamais. Et Allah fit d'Ibrahim Son prophète.",
+    "Ibrahim dit à son père et à son peuple : « Pourquoi adorez-vous des statues qui n'entendent pas, qui ne voient pas, et qui ne peuvent rien pour vous ? » [[B:« Nous faisons comme nos parents faisaient avant nous ! »]]",
+    "Un jour de grande fête, tous les habitants sortirent de la ville. Ibrahim resta seul. Il entra dans le temple, prit une hache, et brisa toutes les statues… ((crac)) sauf la plus grande. Puis il posa la hache contre elle. ((pause))",
+    "Quand les gens revinrent, ils furent horrifiés. [[B/crie:« Qui a fait ça à nos dieux ? »]] Quelqu'un répondit : « C'est sûrement ce jeune homme, Ibrahim ! » Et ils l'amenèrent devant tout le monde.",
+    "« Est-ce toi qui as fait cela, Ibrahim ? » Ibrahim répondit : « C'est plutôt la plus grande, celle-là. Demandez-leur donc… si elles savent parler ! » Les gens se regardèrent, gênés. [[B/triste:« Tu sais bien qu'elles ne parlent pas… »]]",
+    "« Alors pourquoi adorez-vous, à la place d'Allah, ce qui ne peut ni vous aider, ni vous faire de mal ? » Mais au lieu de réfléchir, les gens se mirent en colère. Et {A} donna un ordre terrible.",
+    "[[A/colere:« Brûlez-le ! Défendez vos dieux ! »]] Les gens ramassèrent du bois pendant des jours et des jours, et allumèrent un feu immense. ((feu)) Les flammes étaient si hautes que personne ne pouvait s'en approcher.",
+    "Ils lancèrent Ibrahim dans le feu. Mais Ibrahim n'avait pas peur. Il disait : « Allah me suffit. Il est le meilleur protecteur. » ((pause)) Et Allah ordonna : « Ô feu, sois fraîcheur et paix pour Ibrahim ! » ((magie))",
+    "Le feu ne brûla que les cordes qui l'attachaient. Ibrahim était assis au milieu des flammes, calme, au frais, en sécurité. ((oiseaux)) Quand le feu s'éteignit enfin, Ibrahim en sortit, sans une seule brûlure !",
+    "Les gens n'en croyaient pas leurs yeux. [[B/peur:« C'est impossible… »]] {A} était {A|furieux|furieuse}, mais ne pouvait rien contre la volonté d'Allah. Plus tard, Ibrahim partit avec ceux qui avaient cru, pour adorer Allah en paix.",
+    "Ibrahim, que la paix soit sur lui, est appelé l'ami intime d'Allah. Son histoire nous apprend à réfléchir par nous-mêmes, à avoir confiance en Allah, et à être courageux pour dire la vérité."
+  ]
+},
+{
+  id:"moussa", cat:"prophete", title:"Moussa, le fleuve et la mer", emo:"🌊",
+  note:"Par respect, les prophètes Moussa et Haroun n'ont pas de rôle à jouer : c'est la conteuse qui rapporte leurs paroles.",
+  roles:[
+    {k:"A", label:"La maman de Moussa", def:"la Maman de Moussa", g:"f", ico:"👩", p:1, r:0.92},
+    {k:"B", label:"La grande sœur de Moussa", def:"la Sœur de Moussa", g:"f", ico:"👧", p:1.45, r:1},
+    {k:"C", label:"Pharaon", def:"Pharaon", g:"m", ico:"👑", p:0.3, r:0.85},
+    {k:"D", label:"Assiya, l'épouse de Pharaon", def:"Assiya", g:"f", ico:"👸", p:1.05, r:0.92}
+  ],
+  pages:[
+    "Il y a très longtemps, en Égypte, régnait un roi très cruel : {C}. Il se croyait plus puissant que tout le monde. Et il était très dur avec un peuple de son pays : les enfants d'Israël.",
+    "Un jour, on annonça à {C} qu'un garçon allait naître chez les enfants d'Israël, et qu'il mettrait fin à son pouvoir. [[C/colere:« Que l'on prenne tous les bébés garçons ! »]] Toutes les mamans avaient très peur.",
+    "C'est à ce moment-là que naquit un petit garçon : Moussa, que la paix soit sur lui. {A} le serra contre son cœur. [[A/chuchote:« Mon tout-petit… comment te protéger ? »]] Alors Allah inspira à {A} une idée.",
+    "« Allaite-le. Et si tu as peur pour lui, mets-le dans un coffre, et pose-le sur le fleuve. N'aie pas peur, et ne sois pas triste : Nous te le rendrons. » {A} fabriqua un petit coffre, y coucha Moussa, et le posa doucement sur le Nil. ((vagues))",
+    "[[A/chuchote:« Suis-le, sans te faire voir. »]] dit-elle à {B}. Et {B} suivit le coffre de loin, le long du fleuve, en se cachant derrière les roseaux. ((oiseaux)) Le coffre flotta, flotta… jusqu'au palais de {C} !",
+    "Les servantes du palais trouvèrent le coffre, et l'apportèrent à {D}, l'épouse de {C}. Elle l'ouvrit… et vit le bébé. Son cœur se remplit d'amour. [[D/doux:« Comme il est beau ! »]]",
+    "[[C/colere:« C'est un enfant des Israélites ! »]] [[D/doux:« Ne le tue pas ! Il sera une joie pour moi et pour toi. Il pourrait nous être utile, ou nous pourrions l'adopter comme notre fils. »]] Et {C} finit par accepter.",
+    "Mais le bébé avait faim, et refusait toutes les nourrices du palais. Il pleurait, pleurait… Alors {B} s'approcha. [[B:« Je connais une famille qui pourrait s'occuper de lui, et qui le soignera bien. »]]",
+    "On fit venir {A}. Et dès qu'elle prit Moussa dans ses bras, il se mit à téter ! ((magie)) Ainsi, Allah rendit Moussa à sa maman, pour que ses yeux se réjouissent, et qu'elle ne soit plus triste. Allah tient toujours Ses promesses.",
+    "Moussa grandit au palais. Devenu adulte, Allah fit de lui un prophète, et lui donna un bâton qui pouvait faire des miracles. Avec son frère Haroun, Moussa dit à {C} : « Laisse partir les enfants d'Israël avec nous ! » Mais {C} refusa, plein d'orgueil.",
+    "Alors, sur l'ordre d'Allah, Moussa partit de nuit avec tout son peuple. Au matin, ils arrivèrent au bord de la mer. Derrière eux, on entendit un grondement : ((sabots)) c'était {C} et son immense armée !",
+    "Les gens eurent très peur. « Nous allons être rattrapés ! » Mais Moussa répondit avec calme : « Jamais ! Mon Seigneur est avec moi, Il va me guider. » ((pause)) Alors Allah lui ordonna de frapper la mer avec son bâton.",
+    "Moussa frappa la mer… ((vagues)) et la mer s'ouvrit en deux ! L'eau se dressa de chaque côté, comme deux immenses montagnes. ((magie)) Au milieu, un chemin sec apparut. Et tout le peuple traversa, en sécurité.",
+    "{C} et son armée s'engagèrent derrière eux. Mais quand le dernier des croyants fut passé, l'eau se referma ((vagues)) sur {C} et son armée. Moussa et son peuple étaient sauvés, et ils remercièrent Allah de tout leur cœur.",
+    "Cette histoire nous apprend qu'Allah protège ceux qui ont confiance en Lui : un bébé dans un petit coffre sur le fleuve, comme tout un peuple devant la mer. Que la paix soit sur Moussa."
+  ]
+},
+{
+  id:"youssouf", cat:"prophete", title:"Youssouf et ses frères", emo:"⭐",
+  note:"Par respect, les prophètes Youssouf et Yaqoub n'ont pas de rôle à jouer : c'est la conteuse qui rapporte leurs paroles.",
+  roles:[
+    {k:"A", label:"Le grand frère jaloux", def:"le Grand Frère", g:"m", ico:"🧔", p:0.8, r:0.95},
+    {k:"B", label:"Binyamin, le petit frère", def:"Binyamin", g:"m", ico:"👦", p:1.35, r:1},
+    {k:"C", label:"Le roi d'Égypte", def:"le Roi", g:"m", ico:"👑", p:0.7, r:0.88},
+    {k:"D", label:"Le voyageur de la caravane", def:"le Voyageur", g:"m", ico:"🐫", p:0.85, r:1}
+  ],
+  pages:[
+    "Il y a très longtemps vivait un prophète, Yaqoub, que la paix soit sur lui. Il avait douze fils. Parmi eux, il y avait Youssouf, que la paix soit sur lui, et son petit frère, {B}. Yaqoub les aimait tendrement.",
+    "Une nuit, Youssouf fit un rêve étrange. Au matin, il dit : « Père, j'ai vu en rêve onze étoiles, le soleil et la lune… et ils se prosternaient devant moi ! » ((magie)) Yaqoub comprit qu'Allah avait choisi Youssouf. « Mon fils, ne raconte pas ce rêve à tes frères. »",
+    "Mais les grands frères étaient jaloux. [[A/colere:« Notre père aime Youssouf plus que nous ! Éloignons-le ! »]] Puis ils dirent à leur père : [[A/doux:« Laisse Youssouf venir jouer avec nous demain. Nous veillerons bien sur lui ! »]]",
+    "Dans la campagne, les frères jetèrent Youssouf au fond d'un puits. ((pause)) Mais Allah révéla à Youssouf : « Un jour, tu leur rappelleras ce qu'ils ont fait. » Youssouf n'était pas seul : Allah était avec lui.",
+    "Le soir, les frères rentrèrent en faisant semblant de pleurer. [[A/triste:« Père, un loup a mangé Youssouf ! Voici sa chemise. »]] Ils l'avaient tachée de faux sang. Mais la chemise n'était même pas déchirée… Yaqoub dit : « Une belle patience ! C'est Allah qu'il faut appeler au secours. »",
+    "Près du puits passa une caravane. ((sabots)) {D} descendit son seau dans le puits pour puiser de l'eau… et Youssouf s'y accrocha ! [[D/crie:« Bonne nouvelle ! Voici un garçon ! »]] La caravane l'emmena jusqu'en Égypte.",
+    "En Égypte, Youssouf fut confié à un homme important, qui le traita bien. Youssouf grandit, sage et honnête. Plus tard, il fut mis en prison, alors qu'il n'avait rien fait de mal. Mais même là, il restait patient, et parlait d'Allah aux autres prisonniers.",
+    "Un jour, {C} fit un rêve qui l'inquiétait. [[C:« J'ai vu sept vaches grasses, mangées par sept vaches maigres. Et sept épis verts, et sept autres tout secs. Qui peut m'expliquer ce rêve ? »]] ((vache)) Personne ne savait. Mais quelqu'un se souvint de Youssouf, en prison.",
+    "Youssouf expliqua : « Pendant sept ans, les récoltes seront bonnes. Gardez le blé dans ses épis. Puis viendront sept années de famine, et vous mangerez ce que vous aurez gardé. » [[C:« Quelle sagesse ! Amenez-le-moi ! »]] Et {C} confia à Youssouf toutes les réserves du pays.",
+    "Tout arriva comme Youssouf l'avait dit. Pendant la famine, des gens venaient de partout acheter du blé en Égypte. Un jour, les frères de Youssouf arrivèrent eux aussi. ((sabots)) Youssouf les reconnut tout de suite… mais eux ne le reconnurent pas.",
+    "Youssouf leur donna du blé, et leur dit : « La prochaine fois, amenez-moi votre petit frère. » Les frères revinrent avec {B}. En secret, Youssouf dit à {B} : « Je suis ton frère. Ne sois pas triste. » [[B/doux:« Youssouf ! C'est toi ! »]]",
+    "Pendant ce temps, Yaqoub avait tant pleuré Youssouf que ses yeux étaient devenus blancs, et qu'il ne voyait plus. Mais il ne perdait pas espoir : « Ne désespérez jamais de la miséricorde d'Allah. »",
+    "Les frères revinrent encore en Égypte. [[A/triste:« Ô ministre puissant, la misère nous a touchés, nous et notre famille. Sois généreux avec nous ! »]] Youssouf leur dit : « Savez-vous ce que vous avez fait à Youssouf ? » ((pause)) [[A/peur:« Est-ce que… tu es Youssouf ? »]] « Oui, je suis Youssouf. »",
+    "Les frères baissèrent la tête, honteux. [[A/triste:« Nous avons eu tort… »]] Mais Youssouf dit : « Aucun reproche contre vous aujourd'hui. Qu'Allah vous pardonne, Il est le plus Miséricordieux. » Puis il leur donna sa chemise : « Posez-la sur le visage de mon père. »",
+    "Quand on posa la chemise sur le visage de Yaqoub… ((magie)) il retrouva la vue ! Toute la famille partit pour l'Égypte. Youssouf accueillit ses parents, et ils s'inclinèrent tous devant lui, comme c'était la coutume à cette époque. Le rêve de Youssouf s'était réalisé.",
+    "Cette histoire nous apprend la patience, le pardon, et la confiance en Allah, même dans les moments les plus difficiles. Que la paix soit sur Youssouf et sur son père Yaqoub."
+  ]
 }
 ];
 
-const SND_EMO={loup:"🐺",cochon:"🐷",ours:"🐻",canard:"🦆",chat:"🐱",poule:"🐔",toc:"✊",porte:"🚪",cloche:"🔔",souffle:"💨",magie:"✨",crac:"💥",pas:"👣",oiseaux:"🐦",rire:"🧙",sabots:"🐴",lion:"🦁",souris:"🐭",vache:"🐮",ronfle:"💤",hibou:"🦉",chien:"🐕",cygne:"🦢",harpe:"🎵"};
+const SND_EMO={loup:"🐺",cochon:"🐷",ours:"🐻",canard:"🦆",chat:"🐱",poule:"🐔",toc:"✊",porte:"🚪",cloche:"🔔",souffle:"💨",magie:"✨",crac:"💥",pas:"👣",oiseaux:"🐦",rire:"🧙",sabots:"🐴",lion:"🦁",souris:"🐭",vache:"🐮",ronfle:"💤",hibou:"🦉",chien:"🐕",cygne:"🦢",harpe:"🎵",vagues:"🌊",pluie:"🌧️",tonnerre:"⛈️",feu:"🔥",baleine:"🐋",corbeau:"🐦‍⬛"};
 
 // ---------- état ----------
 let tale=null, cast={}, pageIdx=0;
@@ -510,8 +858,10 @@ function show(id){["home","cast","read","studio"].forEach(s=>$(s).classList.togg
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
 
 // ---------- accueil ----------
-$("grid").innerHTML=TALES.map(t=>`<button class="tale" data-id="${t.id}"><span class="emo">${t.emo}</span><div class="t">${t.title}</div><div class="n">${t.roles.length} personnages</div></button>`).join("");
-$("grid").querySelectorAll(".tale").forEach(b=>b.onclick=()=>openCast(b.dataset.id));
+const CATS_HOME=[["classique","📚 Contes classiques"],["fable","🦊 Fables de La Fontaine"],["prophete","🌙 Histoires des prophètes"]];
+$("grid").outerHTML=CATS_HOME.map(([c,lab])=>{const list=TALES.filter(t=>(t.cat||"classique")===c);if(!list.length)return "";
+  return `<h2 class="cathead">${lab}</h2>${c==="prophete"?`<p class="catnote">Récits adaptés pour les enfants d'après le Coran. Les prophètes ne sont jamais joués ni dessinés : la conteuse rapporte leurs paroles.</p>`:""}<div class="grid">${list.map(t=>`<button class="tale" data-id="${t.id}"><span class="emo">${t.emo}</span><div class="t">${t.title}</div><div class="n">${t.roles.length} personnage${t.roles.length>1?"s":""} à distribuer</div></button>`).join("")}</div>`}).join("");
+document.querySelectorAll("#home .tale").forEach(b=>b.onclick=()=>openCast(b.dataset.id));
 
 // ---------- distribution ----------
 function openCast(id){
@@ -520,6 +870,7 @@ function openCast(id){
   cast={};
   tale.roles.forEach(r=>cast[r.k]={name:(saved[r.k]&&saved[r.k].name)||"",g:(saved[r.k]&&saved[r.k].g)||r.g});
   $("castEmo").textContent=tale.emo; $("castTitle").textContent=tale.title;
+  $("castNote").textContent=tale.note||"";$("castNote").classList.toggle("hidden",!tale.note);
   renderRoles(); show("cast");
 }
 function renderRoles(){
@@ -551,11 +902,18 @@ $("toCast").onclick=()=>{renderRoles();show("cast")};
 
 // ---------- texte ----------
 function nameOf(k){const r=tale.roles.find(x=>x.k===k);return (cast[k].name||"").trim()||r.def}
-function genders(t){return t.replace(/\{([A-D])\|([^|}]*)\|([^}]*)\}/g,(_,k,m,f)=>cast[k].g==="m"?m:f)}
-function plain(t){return genders(t).replace(/\{([A-D])\}/g,(_,k)=>nameOf(k))}
+// « à le Génie » → « au Génie », « de le Roi » → « du Roi »
+function contract(t){return t.replace(/(^|[^\p{L}])(à|À|de|De) \{([A-D])\}/gu,(m,pre,prep,k)=>{const n=nameOf(k);
+  const up=prep[0]===prep[0].toUpperCase();
+  if(/^le /i.test(n))return pre+(prep.toLowerCase()==="à"?(up?"Au":"au"):(up?"Du":"du"))+" {"+k+"!}";
+  if(/^les /i.test(n))return pre+(prep.toLowerCase()==="à"?(up?"Aux":"aux"):(up?"Des":"des"))+" {"+k+"!}";
+  return m})}
+function nameX(k,bare){const n=nameOf(k);return bare?n.replace(/^les? /i,""):n}
+function genders(t){return contract(t.replace(/\{([A-D])\|([^|}]*)\|([^}]*)\}/g,(_,k,m,f)=>cast[k].g==="m"?m:f))}
+function plain(t){return genders(t).replace(/\{([A-D])(!?)\}/g,(_,k,b)=>nameX(k,b))}
 function rich(t){
-  const s=genders(t).replace(/\{([A-D])\}/g,(_,k)=>"\u0000"+k+"\u0001");
-  return esc(s).replace(/\u0000([A-D])\u0001/g,(_,k)=>`<span class="nm">${esc(nameOf(k))}</span>`);
+  const s=genders(t).replace(/\{([A-D])(!?)\}/g,(_,k,b)=>"\u0000"+k+(b?"!":"")+"\u0001");
+  return esc(s).replace(/\u0000([A-D])(!?)\u0001/g,(_,k,b)=>`<span class="nm">${esc(nameX(k,b))}</span>`);
 }
 // découpe une page en segments : narration / réplique / bruitage
 function segments(page){
@@ -789,7 +1147,19 @@ const FX={
     o.connect(bp);n.connect(ng);ng.connect(bp);chain(bp,g,master);env(g,s,.005,.8,.04,.1);run(o,s,.18);run(n,s,.18)}return .75},
   cygne(t){for(let i=0;i<2;i++){const s=t+i*.4,o=O("square",520),g=G();o.frequency.setValueAtTime(540,s);o.frequency.linearRampToValueAtTime(470,s+.28);
     chain(o,F("bandpass",1000,4),g,master);env(g,s,.03,.35,.15,.12);run(o,s,.32)}return .9},
-  harpe(t){const k=[62,66,69,74,78,81,86,90];k.forEach((n,i)=>bell(midi(n),t+i*.09,.13,master));return 1.4}
+  harpe(t){const k=[62,66,69,74,78,81,86,90];k.forEach((n,i)=>bell(midi(n),t+i*.09,.13,master));return 1.4},
+  vagues(t){for(let i=0;i<2;i++){const s=t+i*1.1,n=N(),lp=F("lowpass",500,.7),g=G();lp.frequency.setValueAtTime(300,s);lp.frequency.linearRampToValueAtTime(1400,s+.6);lp.frequency.linearRampToValueAtTime(250,s+1.4);
+    chain(n,lp,g,master);g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(.7,s+.55);g.gain.exponentialRampToValueAtTime(.0001,s+1.5);run(n,s,1.6)}return 2.5},
+  pluie(t){const n=N(),hp=F("highpass",1200),g=G();chain(n,hp,g,master);env(g,t,.4,.25,1.4,.6);run(n,t,2.5);
+    for(let i=0;i<40;i++){const s=t+Math.random()*2.2,m=N(),gg=G();chain(m,F("bandpass",2500+Math.random()*3000,3),gg,master);env(gg,s,.001,.3,.003,.03);run(m,s,.05)}return 2.5},
+  tonnerre(t){const n=N(),lp=F("lowpass",180,.7),g=G(),n2=N(),g2=G();chain(n,lp,g,master);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+.08);
+    g.gain.setValueAtTime(1,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);run(n,t,2.5);chain(n2,F("bandpass",900,1),g2,master);env(g2,t,.005,.6,.05,.3);run(n2,t,.5);return 2.4},
+  feu(t){const n=N(),g=G();chain(n,F("lowpass",300,.7),g,master);env(g,t,.3,.5,1.4,.5);run(n,t,2.3);
+    for(let i=0;i<25;i++){const s=t+Math.random()*2,m=N(),gg=G();chain(m,F("highpass",1800+Math.random()*2000),gg,master);env(gg,s,.001,.25+Math.random()*.3,.003,.02);run(m,s,.04)}return 2.3},
+  baleine(t){const o=O("sine",180),g=G(),lf=O("sine",4),lg=G(6);lf.connect(lg);lg.connect(o.frequency);o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(320,t+1);o.frequency.linearRampToValueAtTime(200,t+2.2);
+    chain(o,F("lowpass",900),g,master);env(g,t,.4,.45,1.2,.7);run(o,t,2.4);run(lf,t,2.4);return 2.4},
+  corbeau(t){for(let i=0;i<2;i++){const s=t+i*.38,o=O("sawtooth",600),g=G(),n=N(),ng=G(.35),bp=F("bandpass",1100,3);o.frequency.setValueAtTime(620,s);o.frequency.linearRampToValueAtTime(430,s+.22);
+    o.connect(bp);n.connect(ng);ng.connect(bp);chain(bp,g,master);env(g,s,.01,.6,.12,.1);run(o,s,.26);run(n,s,.26)}return .85}
 };
 function playFx(name,force){
   return new Promise(res=>{
@@ -860,15 +1230,21 @@ const MOOD={
   cendrillon:{key:67,minor:false,bpm:72,amb:null},
   chatbotte:{key:62,minor:false,bpm:100,amb:null},
   haricot:{key:60,minor:false,bpm:88,amb:null},
-  canard:{key:64,minor:true,bpm:66,amb:"eau",brightFrom:5}
+  canard:{key:64,minor:true,bpm:66,amb:"eau",brightFrom:5},
+  blanche:{key:65,minor:false,bpm:74,amb:"foret"},belle:{key:67,minor:false,bpm:70,amb:null},poucet:{key:62,minor:true,bpm:80,amb:"foret",brightFrom:12},
+  aladdin:{key:62,minor:true,bpm:90,amb:null,brightFrom:12},alibaba:{key:57,minor:true,bpm:92,amb:null,brightFrom:12},
+  lievre:{key:67,minor:false,bpm:104,amb:"foret"},cigale:{key:65,minor:false,bpm:96,amb:"foret"},corbeau:{key:62,minor:false,bpm:88,amb:"foret"},
+  nouh:{key:60,minor:false,bpm:66,amb:null},younous:{key:57,minor:true,bpm:64,amb:"eau",brightFrom:8},soulayman:{key:62,minor:false,bpm:72,amb:null},
+  ibrahim:{key:60,minor:true,bpm:68,amb:null,brightFrom:10},moussa:{key:62,minor:false,bpm:66,amb:"eau"},youssouf:{key:64,minor:true,bpm:66,amb:null,brightFrom:9}
 };
+const moodOf=()=>MOOD[tale&&tale.id]||{key:62,minor:false,bpm:76,amb:null};
 const animOn=()=>$("animOn").checked;
 
 // --- scène illustrée ---
 const SCENES=[
   {re:/hiver|souffl|grelott/,amb:"vent",deco:["❄️","💨"]},
   {re:/chemin[ée]e|cendres|four|marmite/,amb:"feu",deco:["🔥","🕯️"]},
-  {re:/rivi[èe]re|[ée]tang|\blac\b|baign/,amb:"eau",deco:["🌊","🪷"]},
+  {re:/rivi[èe]re|[ée]tang|\blac\b|baign|\bmer\b|fleuve|\bnil\b|tempête|vague/,amb:"eau",deco:["🌊","🐟"]},
   {re:/nuit|soir|minuit|endorm|sieste|ronfl/,amb:"nuit",deco:["🌙","⭐"]},
   {re:/for[êe]t|bois|arbre|sentier|fleurs|roseaux|printemps|march[èe]rent/,amb:"foret",deco:["🌲","🌳"]}
 ];
@@ -880,7 +1256,7 @@ function sceneFor(){
   const deco=sc?[...sc.deco]:[];
   EXTRA.forEach(([re,e])=>{if(re.test(txt)&&deco.length<4&&!deco.includes(e))deco.push(e)});
   if(!deco.length)deco.push("✨","🌟");
-  return {amb:sc?sc.amb:MOOD[tale.id].amb, cls:sc?sc.amb:(MOOD[tale.id].amb||""), deco};
+  return {amb:sc?sc.amb:moodOf().amb, cls:sc?sc.amb:(moodOf().amb||""), deco};
 }
 function renderScene(){
   const sc=sceneFor(), p=tale.pages[pageIdx];
@@ -907,7 +1283,7 @@ function bassN(f,t,v,d,out){const o=O("triangle",f),g=G();chain(o,F("lowpass",50
 function musLevel(){return 0.5*(+$("musVol").value)*(ducked?0.4:1)}
 function tick(){
   if(!mus.on||!AC||!tale)return;
-  const m=MOOD[tale.id], spb=60/m.bpm/2;
+  const m=moodOf(), spb=60/m.bpm/2;
   while(mus.next<AC.currentTime+0.3){
     const minor=m.minor&&!(m.brightFrom!=null&&pageIdx>=m.brightFrom);
     const ch=chordFor(mus.bar,minor), idx=PAT[mus.step];
@@ -920,6 +1296,7 @@ function tick(){
   }
 }
 function startMusic(){
+  if(tale&&tale.cat==="prophete"&&!$("musProph").checked)return;
   if(!AC||!$("musOn").checked||mus.on)return;
   mus.gain=G(0);mus.gain.connect(master);mus.on=true;mus.next=AC.currentTime+.6;mus.step=0;mus.bar=0;
   mus.gain.gain.setTargetAtTime(musLevel(),AC.currentTime,1);mus.timer=setInterval(tick,60);
@@ -931,6 +1308,8 @@ function stopMusic(){
 function duck(d){ducked=d;if(!AC)return;
   try{if(mus.on)mus.gain.gain.setTargetAtTime(musLevel(),AC.currentTime,.25);if(amb.gain)amb.gain.gain.setTargetAtTime(ambLevel(),AC.currentTime,.3)}catch(e){}}
 $("musOn").checked=lsGet("contes-mus",true);
+$("musProph").checked=lsGet("contes-musproph",false);
+$("musProph").onchange=()=>{lsSet("contes-musproph",$("musProph").checked);unlockAudio();if($("musProph").checked)startMusic();else if(tale&&tale.cat==="prophete")stopMusic()};
 $("musOn").onchange=()=>{lsSet("contes-mus",$("musOn").checked);unlockAudio();$("musOn").checked?startMusic():stopMusic()};
 $("musVol").value=lsGet("contes-musvol",0.5);
 $("musVol").oninput=()=>{lsSet("contes-musvol",+$("musVol").value);duck(ducked)};
@@ -970,11 +1349,11 @@ $("ambOn").onchange=()=>{lsSet("contes-amb",$("ambOn").checked);unlockAudio();se
 // --- petits sons magiques ---
 function flip(){if(!AC)return;try{const t=AC.currentTime+.01,n=N(),bp=F("bandpass",1200,1),g=G();bp.frequency.setValueAtTime(600,t);bp.frequency.exponentialRampToValueAtTime(3500,t+.25);
   chain(n,bp,g,master);env(g,t,.03,.18,.08,.15);run(n,t,.35)}catch(e){}}
-function intro(){if(!AC)return;try{const t=AC.currentTime+.1,m=MOOD[tale.id],sc=[0,2,4,7,9,12,14,16,19,21,24];
+function intro(){if(!AC)return;try{const t=AC.currentTime+.1,m=moodOf(),sc=[0,2,4,7,9,12,14,16,19,21,24];
   sc.forEach((s,i)=>bell(midi(m.key+s),t+i*.07,.14,master));burst(innerWidth/2,innerHeight/3,50)}catch(e){}}
 function celebrate(){
   burst(innerWidth/2,innerHeight*.35,90);
-  if(!AC)return;try{const t=AC.currentTime+.05,k=MOOD[tale.id].key;
+  if(!AC)return;try{const t=AC.currentTime+.05,k=moodOf().key;
     [[0,0],[4,.15],[7,.3],[12,.45]].forEach(([n,d])=>{const o=O("sawtooth",midi(k+n)),g=G();chain(o,F("lowpass",1800),g,master);env(g,t+d,.02,.18,.08,.15);run(o,t+d,.3)});
     [0,4,7,12].forEach(n=>{const o=O("sawtooth",midi(k+n)),g=G();chain(o,F("lowpass",1600),g,master);env(g,t+.65,.03,.12,.6,.8);run(o,t+.65,1.6)});
     [24,28,31,36].forEach((n,i)=>bell(midi(k+n),t+.7+i*.1,.1,master))}catch(e){}
@@ -1150,13 +1529,21 @@ $("myOn").checked=lsGet("my-on",true);$("myOn").onchange=()=>lsSet("my-on",$("my
 
 // Découpe une réplique ou un passage en morceaux de texte + prénoms
 const normT=t=>t.replace(/[«»]/g,"").replace(/\s+/g," ").replace(/^[\s,;:.!?…-]+/,"").trim();
+// Qui parle ? « N » = la conteuse (commune à toutes les histoires), sinon le personnage de cette histoire.
+// Chaque morceau et chaque prénom est enregistré avec la voix de celui qui le dit.
+function speakerOf(seg){return seg.type==="s"?tale.id+":"+seg.k:"N"}
 function pieces(seg){
-  const parts=genders(seg.raw).split(/\{([A-D])\}/);const out=[];
+  const spk=speakerOf(seg);
+  const parts=genders(seg.raw).split(/\{([A-D]!?)\}/);const out=[];
   parts.forEach((p,i)=>{
-    if(i%2===1){const n=nameOf(p);out.push({type:"name",k:p,label:n,key:"n|"+n.toLowerCase().trim()})}
-    else{const t=normT(p);if(/[\p{L}\d]/u.test(t))out.push({type:"text",label:t,key:"t|"+t})}
+    if(i%2===1){const n=nameX(p[0],p.length>1),nl=n.toLowerCase().trim();
+      out.push({type:"name",k:p[0],label:n,spk,key:"n|"+spk+"|"+nl,legacy:spk==="N"?"n|"+nl:null})}
+    else{const t=normT(p);if(/[\p{L}\d]/u.test(t))out.push({type:"text",label:t,spk,key:"t|"+spk+"|"+t,legacy:"t|"+t})}
   });return out;
 }
+// anciens enregistrements (avant la séparation par voix) : toujours utilisés
+function recKeyOf(pc){return myKeys.has(pc.key)?pc.key:(pc.legacy&&myKeys.has(pc.legacy)?pc.legacy:null)}
+const hasRec=pc=>!!recKeyOf(pc);
 // --- lecture avec ma voix ---
 const decoded=new Map();
 async function vDecode(k){if(decoded.has(k))return decoded.get(k);const buf=await vGet(k);if(!buf)return null;unlockAudio();
@@ -1170,8 +1557,8 @@ let mySrc=null;
 function playItem(it){return new Promise(res=>{const src=AC.createBufferSource();src.buffer=it.ab;src.connect(AC.destination);mySrc=src;
   src.onended=()=>{if(mySrc===src)mySrc=null;res()};src.start(0,it.off,it.dur)})}
 async function myVoicePlay(seg,myTok){
-  if(!myOn())return false;const ps=pieces(seg);if(!ps.length||!ps.every(p=>myKeys.has(p.key)))return false;
-  let items;try{items=await Promise.all(ps.map(p=>vDecode(p.key)))}catch(e){return false}
+  if(!myOn())return false;const ps=pieces(seg);if(!ps.length||!ps.every(hasRec))return false;
+  let items;try{items=await Promise.all(ps.map(p=>vDecode(recKeyOf(p))))}catch(e){return false}
   if(items.some(x=>!x)||myTok!==token)return myTok!==token;
   duck(true);
   for(let i=0;i<items.length;i++){if(myTok!==token)break;await playItem(items[i]);if(i<items.length-1)await wait(ps[i].type==="text"&&/[.!?…]$/.test(ps[i].label)?250:30)}
@@ -1186,19 +1573,22 @@ function buildRows(){
   tale.pages.forEach((p,pi)=>segments(p).forEach(s=>{if(s.type!=="n"&&s.type!=="s")return;
     let who="";if(s.type==="s"){const r=tale.roles.find(x=>x.k===s.k);who=r?`${r.ico} ${nameOf(s.k)} parle`:"🗣️ un personnage parle"}
     if(s.style&&HINT[s.style])who+=(who?", ":"")+HINT[s.style];
-    pieces(s).forEach(pc=>{if(pc.type==="name"){names.set(pc.key,pc)}else if(!seen.has(pc.key)){seen.add(pc.key);texts.push({...pc,page:pi+1,who})}})}));
-  rows=[...names.values(),...texts];
+    pieces(s).forEach(pc=>{if(pc.type==="name"){if(!names.has(pc.key)){const r=s.type==="s"&&tale.roles.find(x=>x.k===s.k);
+        names.set(pc.key,{...pc,who:s.type==="s"?`🎭 dit par ${r?r.ico+" "+nameOf(s.k):"un autre personnage"}, avec sa voix`:"📖 dit par la conteuse"})}}
+      else if(!seen.has(pc.key)){seen.add(pc.key);texts.push({...pc,page:pi+1,who})}})}));
+  // la conteuse d'abord, puis chaque personnage
+  rows=[...[...names.values()].sort((a,b)=>(a.spk==="N"?0:1)-(b.spk==="N"?0:1)||a.spk.localeCompare(b.spk)),...texts];
 }
-function studioCounts(){const done=rows.filter(r=>myKeys.has(r.key)).length;return [done,rows.length]}
+function studioCounts(){const done=rows.filter(hasRec).length;return [done,rows.length]}
 function renderStudio(){
   buildRows();const [d,n]=studioCounts();
   $("studioSub").innerHTML=`<b>${esc(tale.title)}</b> — lis chaque morceau à voix haute, comme si tu racontais. Les prénoms s'enregistrent une seule fois et servent pour toutes les histoires.`;
   $("studioBar").style.width=(n?d/n*100:0)+"%";
   $("studioMsg").textContent=`${d} / ${n} morceaux enregistrés`+(d===n?" — 🎉 l'histoire est entièrement à ta voix !":" — tu peux t'arrêter quand tu veux, la suite sera lue par la voix du téléphone.");
-  let html=`<h3 style="margin:16px 0 8px">🏷️ Les prénoms</h3>`;let lastPage=0;
+  let html=`<h3 style="margin:16px 0 4px">🏷️ Les prénoms</h3><p class="tip" style="margin:0 0 8px">Un prénom dit par la conteuse sert pour toutes les histoires. Un prénom dit par un personnage s'enregistre avec la voix de ce personnage (grosse voix du loup, petite voix…).</p>`;let lastPage=0;
   rows.forEach((r,i)=>{
     if(r.type==="text"&&r.page!==lastPage){lastPage=r.page;html+=`<h3 style="margin:16px 0 8px">📄 Page ${r.page}</h3>`}
-    const ok=myKeys.has(r.key);
+    const ok=hasRec(r);
     html+=`<div class="rrow ${ok?"done":""}" id="row-${i}">
       <div class="tx">${r.type==="name"?`<span class="nm">${esc(r.label)}</span>`:esc(r.label)}${r.who?`<small>${esc(r.who)}</small>`:""}</div>
       <button class="rec" data-i="${i}" aria-label="Enregistrer">●</button>
@@ -1206,8 +1596,8 @@ function renderStudio(){
       <button class="mini" data-d="${i}" ${ok?"":"disabled"} aria-label="Effacer">✕</button></div>`});
   $("studioList").innerHTML=html;
   $("studioList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>toggleRec(+b.dataset.i,b));
-  $("studioList").querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{unlockAudio();myStop();const it=await vDecode(rows[+b.dataset.p].key);if(it)playItem(it)});
-  $("studioList").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await vDel(rows[+b.dataset.d].key);renderStudio()});
+  $("studioList").querySelectorAll("[data-p]").forEach(b=>b.onclick=async()=>{unlockAudio();myStop();const k=recKeyOf(rows[+b.dataset.p]);const it=k&&await vDecode(k);if(it)playItem(it)});
+  $("studioList").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{const r=rows[+b.dataset.d];await vDel(r.key);if(r.legacy&&myKeys.has(r.legacy))await vDel(r.legacy);renderStudio()});
 }
 async function toggleRec(i,btn){
   unlockAudio();myStop();
@@ -1220,7 +1610,7 @@ async function toggleRec(i,btn){
   rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
   rec.onstop=async()=>{const blob=new Blob(recChunks,{type:(rec&&rec.mimeType)||mt||"audio/mp4"});rec=null;
     try{await vPut(key,await blob.arrayBuffer())}catch(e){$("studioMsg").textContent="⚠️ Impossible d'enregistrer : "+e}
-    renderStudio();const nx=rows.findIndex(r=>!myKeys.has(r.key));if(nx>=0){const el=$("row-"+nx);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("next")}}};
+    renderStudio();const nx=rows.findIndex(r=>!hasRec(r));if(nx>=0){const el=$("row-"+nx);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("next")}}};
   rec.start();btn.classList.add("on");btn.textContent="■";$("studioMsg").textContent="🔴 Enregistrement… touche ■ quand tu as fini.";
 }
 function openStudio(from){studioFrom=from;show("studio");renderStudio()}
@@ -1229,51 +1619,115 @@ $("studioBtn").onclick=()=>{const all=lsGet("contes-cast",{});all[tale.id]=cast;
 $("studioBtn2").onclick=()=>openStudio("read");
 
 // ================= VOIX IA GRATUITE (Piper, calculée sur le téléphone) =================
-const PIPER={on:lsGet("piper-on",false),fem:"fr_FR-siwis-medium",mal:"fr_FR-tom-medium",lib:null};
-function piperLib(){if(!PIPER.lib)PIPER.lib=import("https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web/+esm").catch(e=>{PIPER.lib=null;throw e});return PIPER.lib}
+// ================= VOIX IA GRATUITE : Supertonic 2 (10 voix, fabriquées sur l'appareil) =================
+const ST_LIST=[["F1","Femme 1"],["F2","Femme 2"],["F3","Femme 3"],["F4","Femme 4"],["F5","Femme 5"],["M1","Homme 1"],["M2","Homme 2"],["M3","Homme 3"],["M4","Homme 4"],["M5","Homme 5"]];
+const ST_CATS=[["conteuse","📖 Conteuse"],["femme","👩 Femmes"],["homme","👨 Hommes"],["fille","👧 Petites filles, petits animaux"],["garcon","👦 Petits garçons, petits animaux"],["grave","🐺 Grosses voix (loup, ogre, géant)"],["vieille","👵 Vieilles dames, sorcières"],["vieux","👴 Vieux messieurs"]];
+const ST_DEF={conteuse:"F1",femme:"F2",homme:"M1",fille:"F3",garcon:"M4",grave:"M2",vieille:"F4",vieux:"M3"};
+// vitesse de parole et légère couleur de hauteur pour chaque type de personnage
+const ST_SPEED={conteuse:0.95,femme:1,homme:1,fille:1.06,garcon:1.06,grave:0.9,vieille:0.9,vieux:0.9};
+const ST_PITCH={fille:1.06,garcon:1.06,grave:0.9};
+const ST={on:lsGet("st-on",false),lib:null,tts:null,repo:"onnx-community/Supertonic-TTS-2-ONNX",
+  steps:+lsGet("st-steps",8),voices:Object.assign({},ST_DEF,lsGet("st-voices",{}))};
+const PIPER=ST; // compatibilité avec l'ancien réglage
 function setPiperState(m){$("piperState").textContent=m}
-const piperOn=()=>PIPER.on;
-async function piperInstall(){
-  unlockAudio();setPiperState("Préparation du téléchargement (environ 120 Mo, une seule fois — en Wi-Fi de préférence)…");
-  try{const tts=await piperLib();
-    for(const [v,lab] of [[PIPER.fem,"la voix de femme"],[PIPER.mal,"la voix d'homme"]]){
-      await tts.download(v,p=>{if(p&&p.total)setPiperState(`Téléchargement de ${lab} : ${Math.round(p.loaded/p.total*100)} %`)})}
-    PIPER.on=true;lsSet("piper-on",true);
-    setPiperState("Test de la voix…");const t=++token;await piperSay("Il était une fois, au bord d'une grande forêt, une petite maison.",{},t);
-    setPiperState("✅ Voix IA installées. Les histoires seront lues avec elles.");
-  }catch(e){PIPER.on=false;lsSet("piper-on",false);
-    setPiperState("❌ Installation impossible : "+(e.message||e)+". Vérifie que l'application est ouverte depuis son lien en ligne (pas dans Claude) et que tu as internet.")}
-}
-function piperVoice(k){const cat=roleCat(k);
-  if(cat==="homme"||cat==="grave")return PIPER.mal;
-  if(cat==="vieux"&&k&&cast[k]&&cast[k].g==="m")return PIPER.mal;
-  return PIPER.fem}
-let pchain=Promise.resolve();
-function piperGet(voice,t){
-  const key="piper|"+voice+"|"+t;if(inflight[key])return inflight[key];
-  return inflight[key]=(async()=>{const c=await cacheGet(key);if(c)return c;
-    // une phrase à la fois, pour ne pas bloquer le téléphone
-    const p=pchain.then(async()=>{const tts=await piperLib();const wav=await tts.predict({text:t,voiceId:voice});return await wav.arrayBuffer()});
-    pchain=p.catch(()=>{});const buf=await p;await cachePut(key,buf);return buf})().catch(e=>{delete inflight[key];throw e});
+const piperOn=()=>ST.on;
+const stUrl=v=>`https://huggingface.co/${ST.repo}/resolve/main/voices/${v}.bin`;
+function stCat(k){let c=roleCat(k);const g=k&&cast[k]?cast[k].g:null;
+  if(c==="enfant")c=g==="m"?"garcon":"fille";if(c==="vieux")c=g==="m"?"vieux":"vieille";return c}
+async function stLoad(onProg){
+  if(ST.tts)return ST.tts;
+  if(!ST.lib)ST.lib=import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm").catch(e=>{ST.lib=null;throw e});
+  const T=await ST.lib;try{T.env.allowLocalModels=false}catch(e){}
+  const files={};const cb=p=>{if(p&&p.file&&p.total){files[p.file]=[p.loaded||0,p.total];let a=0,b=0;for(const f in files){a+=files[f][0];b+=files[f][1]}onProg&&onProg(a,b)}};
+  const mobile=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  const dev=(navigator.gpu&&!mobile)?"webgpu":"wasm";
+  try{ST.tts=await T.pipeline("text-to-speech",ST.repo,{device:dev,progress_callback:cb})}
+  catch(e){if(dev!=="webgpu")throw e;ST.tts=await T.pipeline("text-to-speech",ST.repo,{device:"wasm",progress_callback:cb})}
+  return ST.tts}
+// découpe en phrases et recolle avec de vrais temps d'arrêt
+function stSentences(t){return (t.match(/[^.!?…]+(?:[.!?…]+|$)/g)||[t]).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s))}
+function stPack(chunks){ // [{audio,sr,pause}] -> {sr, pcm Int16 ~22 kHz}
+  const sr0=chunks[0].sr,f=sr0>=44000?2:1,sr=sr0/f;let n=0;
+  for(const c of chunks)n+=Math.floor(c.audio.length/f)+Math.round(c.pause*sr);
+  const out=new Int16Array(n);let o=0;
+  for(const c of chunks){const a=c.audio,m=Math.floor(a.length/f);
+    for(let i=0;i<m;i++){let v=0;for(let j=0;j<f;j++)v+=a[i*f+j];v/=f;out[o++]=Math.max(-1,Math.min(1,v))*32767}
+    o+=Math.round(c.pause*sr)}
+  return {sr,pcm:out.buffer}}
+function stParams(k,style){const cat=stCat(k);let sp=(ST_SPEED[cat]||1)*((+$("rate").value||0.9)/0.9);
+  if(/chuchote|triste|doux/.test(style||""))sp*=0.94;if(/crie|peur/.test(style||""))sp*=1.06;
+  return {cat,voice:ST.voices[cat]||ST_DEF[cat],speed:Math.round(sp*100)/100}}
+let stChain=Promise.resolve();
+function stGet(voice,speed,text){
+  const key="st|"+voice+"|"+ST.steps+"|"+speed+"|"+text;if(inflight[key])return inflight[key];
+  return inflight[key]=(async()=>{const c=await cacheGet(key);if(c&&c.pcm)return c;
+    const p=stChain.then(async()=>{const tts=await stLoad();const chunks=[];const ss=stSentences(text);
+      for(let i=0;i<ss.length;i++){const r=await tts("<fr>"+ss[i]+"</fr>",{speaker_embeddings:stUrl(voice),num_inference_steps:ST.steps,speed});
+        chunks.push({audio:r.audio,sr:r.sampling_rate,pause:i<ss.length-1?(/…$/.test(ss[i])?0.7:/[!?]$/.test(ss[i])?0.4:0.33):0})}
+      return stPack(chunks)});
+    stChain=p.catch(()=>{});const v=await p;await cachePut(key,v);return v})().catch(e=>{delete inflight[key];throw e});
 }
 const pText=t=>t.replace(/[«»]/g,"").replace(/\s+/g," ").trim();
-function piperWarm(idx){if(!piperOn()||!tale||idx<0||idx>=tale.pages.length)return;
-  segments(tale.pages[idx]).forEach(s=>{if(s.type==="n"||s.type==="s")piperGet(piperVoice(s.type==="s"?s.k:null),pText(plain(s.raw))).catch(()=>{})})}
-// léger changement de hauteur selon le personnage (grosse voix du loup, petite voix des enfants)
-const PSHIFT={conteuse:1,femme:1.03,homme:1,enfant:1.13,grave:0.85,vieux:0.94};
+function stJobs(idx){const jobs=[];segments(tale.pages[idx]).forEach(s=>{if(s.type==="n"||s.type==="s"){const k=s.type==="s"?s.k:null;const p=stParams(k,s.style);
+  jobs.push({...p,text:pText(plain(s.raw)),key:"st|"+p.voice+"|"+ST.steps+"|"+p.speed+"|"+pText(plain(s.raw))})}});return jobs}
+function piperWarm(idx){if(!ST.on||!tale||idx<0||idx>=tale.pages.length)return;stJobs(idx).forEach(j=>stGet(j.voice,j.speed,j.text).catch(()=>{}))}
+function stBuffer(v){const i16=new Int16Array(v.pcm);const ab=AC.createBuffer(1,Math.max(1,i16.length),v.sr);const ch=ab.getChannelData(0);for(let i=0;i<i16.length;i++)ch[i]=i16[i]/32768;return ab}
 async function piperSay(text,{k,style}={},myTok){
-  const voice=piperVoice(k);const buf=await piperGet(voice,pText(text));
-  if(myTok!==token)return;unlockAudio();const ab=await decode(buf);if(myTok!==token)return;
-  let rate=PSHIFT[roleCat(k)]||1;if(/chuchote|triste|doux/.test(style||""))rate*=0.97;if(/crie|peur/.test(style||""))rate*=1.04;
+  const p=stParams(k,style);const v=await stGet(p.voice,p.speed,pText(text));
+  if(myTok!==token)return;unlockAudio();const ab=stBuffer(v);
   duck(true);
-  await new Promise(res=>{const src=AC.createBufferSource();src.buffer=ab;src.playbackRate.value=rate;
-    const g=AC.createGain();g.gain.value=style==="chuchote"?0.55:1;src.connect(g);g.connect(AC.destination);curSrc=src;
+  await new Promise(res=>{const src=AC.createBufferSource();src.buffer=ab;src.playbackRate.value=ST_PITCH[p.cat]||1;
+    const g=AC.createGain();g.gain.value=style==="chuchote"?0.6:1;src.connect(g);g.connect(AC.destination);curSrc=src;
     src.onended=()=>{if(curSrc===src)curSrc=null;res()};src.start()});
   duck(false);
 }
+function stRenderVoices(){
+  $("stSteps").value=String(ST.steps);
+  $("stVoices").innerHTML=ST_CATS.map(([c,lab])=>`<label for="stv-${c}">${lab}</label>
+    <div class="row" style="margin-top:0"><select id="stv-${c}" data-c="${c}" style="flex:1">${ST_LIST.map(([v,n])=>`<option value="${v}" ${ST.voices[c]===v?"selected":""}>${n}</option>`).join("")}</select>
+    <button class="small" data-st="${c}" aria-label="Écouter">🔈</button></div>`).join("");
+  $("stVoices").querySelectorAll("select").forEach(s=>s.onchange=()=>{ST.voices[s.dataset.c]=s.value;lsSet("st-voices",ST.voices)});
+  $("stVoices").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>stTest(b.dataset.st));
+}
+const ST_LINES={conteuse:"Il était une fois, au bord d'une grande forêt, une petite maison toute ronde…",femme:"Bonjour ! Comme il fait beau aujourd'hui !",homme:"Bonjour ! Je suis bien content de te voir.",
+  fille:"Oh ! Regarde, un papillon ! On joue ensemble ?",garcon:"Attends-moi ! Je veux venir aussi !",grave:"Hum, hum… Ça sent la chair fraîche !",vieille:"Approche, mon enfant… approche.",vieux:"Ah, mes enfants… Laissez-moi vous raconter."};
+async function stTest(cat){stopAll();unlockAudio();const t=++token;setPiperState("Fabrication de l'essai…");
+  try{const sp=ST_SPEED[cat]||1;const v=await stGet(ST.voices[cat],sp,ST_LINES[cat]);if(t!==token)return;
+    const src=AC.createBufferSource();src.buffer=stBuffer(v);src.playbackRate.value=ST_PITCH[cat]||1;src.connect(AC.destination);curSrc=src;src.start();
+    setPiperState("✅ Voix IA installées.")}catch(e){setPiperState("❌ "+(e.message||e))}}
+async function piperInstall(){
+  unlockAudio();setPiperState("Téléchargement du modèle de voix (environ 300 Mo, une seule fois)…");
+  try{await stLoad((a,b)=>setPiperState(`Téléchargement du modèle : ${Math.round(a/b*100)} % (${Math.round(a/1048576)} / ${Math.round(b/1048576)} Mo)`));
+    ST.on=true;lsSet("st-on",true);$("stMore").classList.remove("hidden");stRenderVoices();
+    setPiperState("Test de la voix…");const t=++token;await piperSay("Il était une fois, au bord d'une grande forêt, une petite maison.",{},t);
+    setPiperState("✅ Voix IA installées. Les histoires sont lues avec elles. Tu peux choisir une voix pour chaque type de personnage ci-dessous.");
+  }catch(e){ST.on=false;lsSet("st-on",false);
+    setPiperState("❌ Installation impossible : "+(e.message||e)+". Vérifie que l'application est ouverte depuis son lien en ligne (pas dans Claude) et que tu as internet.")}
+}
+async function stPrepare(){
+  if(!ST.on)return;const jobs=[];tale.pages.forEach((_,i)=>stJobs(i).forEach(j=>jobs.push(j)));
+  let done=0,err=null;const t0=Date.now();$("stProg").textContent=`Préparation : 0 / ${jobs.length}`;
+  for(const j of jobs){try{await stGet(j.voice,j.speed,j.text)}catch(e){err=e}done++;
+    const left=Math.round((Date.now()-t0)/done*(jobs.length-done)/60000);
+    $("stProg").textContent=`Préparation : ${done} / ${jobs.length}`+(done<jobs.length?` — encore environ ${left} min`:"")}
+  $("stProg").textContent=err?`⚠️ Terminé avec une erreur : ${err.message||err}`:`✅ « ${tale.title} » est prête, avec ces prénoms : elle se lira sans attente.`;
+}
+async function stExport(){
+  try{const jobs=[];tale.pages.forEach((_,i)=>stJobs(i).forEach(j=>jobs.push(j)));const items=[];
+    for(const j of jobs){const v=await cacheGet(j.key);if(v&&v.pcm)items.push({kind:"st",key:j.key,sr:v.sr,data:ab2b64(v.pcm)})}
+    if(!items.length){$("stProg").textContent="Rien à exporter : touche d'abord « Préparer cette histoire ».";return}
+    const name=`voix-ia-${tale.id}-${new Date().toISOString().slice(0,10)}.json`;
+    const file=new File([JSON.stringify({app:"contes-magiques",v:1,items})],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Voix IA — "+tale.title});$("stProg").textContent=`✅ ${items.length} sons exportés.`;return}catch(e){if(e&&e.name==="AbortError")return}}
+    const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    $("stProg").textContent=`✅ Fichier « ${name} » créé (${items.length} sons${items.length<jobs.length?`, sur ${jobs.length} : prépare d'abord toute l'histoire`:""}).`;
+  }catch(e){$("stProg").textContent="⚠️ Export impossible : "+(e.message||e)}}
 $("piperInstall").onclick=piperInstall;
-$("piperOff").onclick=()=>{PIPER.on=false;lsSet("piper-on",false);setPiperState("Voix IA désactivée. Touche « Installer » pour la réactiver (rien ne sera retéléchargé).")};
-if(PIPER.on)setPiperState("✅ Voix IA installées. Les histoires sont lues avec elles.");
+$("piperOff").onclick=()=>{ST.on=false;lsSet("st-on",false);setPiperState("Voix IA désactivée. Touche « Installer » pour la réactiver (rien ne sera retéléchargé).")};
+$("stSteps").onchange=()=>{ST.steps=+$("stSteps").value;lsSet("st-steps",ST.steps)};
+$("stPrep").onclick=()=>{unlockAudio();stPrepare()};
+$("stExp").onclick=stExport;
+if(ST.on){setPiperState("✅ Voix IA installées. Les histoires sont lues avec elles.");$("stMore").classList.remove("hidden");stRenderVoices()}
 
 // ================= EXPORTER / IMPORTER MES ENREGISTREMENTS =================
 // Enregistrements intégrés à l'application (remplis par Claude à partir d'un export)
@@ -1283,7 +1737,9 @@ function b642ab(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let 
 async function vAll(){const db=await vidb();return await new Promise((res,rej)=>{const out=[];const tx=db.transaction("r");const st=tx.objectStore("r");
   const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push([c.key,c.value]);c.continue()}else res(out)};q.onerror=()=>rej(q.error)})}
 async function importItems(items,overwrite){let n=0;
-  for(const it of items){if(!it||!it.key||!it.data)continue;if(!overwrite&&myKeys.has(it.key))continue;
+  for(const it of items){if(!it||!it.key||!it.data)continue;
+    if(it.kind==="st"){try{await cachePut(it.key,{sr:it.sr,pcm:b642ab(it.data)});n++}catch(e){}continue}
+    if(!overwrite&&myKeys.has(it.key))continue;
     try{await vPut(it.key,b642ab(it.data));n++}catch(e){}}
   return n}
 async function exportVoices(){
@@ -1306,7 +1762,7 @@ async function importVoices(file){
   const msg=m=>{$("studioMsg").textContent=m};
   try{msg("Import en cours…");const j=JSON.parse(await file.text());
     if(!j||j.app!=="contes-magiques"||!Array.isArray(j.items))throw new Error("ce fichier n'est pas un export de Mes Contes Magiques");
-    const n=await importItems(j.items,true);renderStudio();msg(`✅ ${n} enregistrements importés.`);
+    const n=await importItems(j.items,true);renderStudio();msg(`✅ ${n} sons importés.`);
   }catch(e){msg("⚠️ Import impossible : "+(e.message||e))}
 }
 $("expBtn").onclick=exportVoices;
